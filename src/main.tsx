@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
 import App from './App';
 import './styles.css';
 

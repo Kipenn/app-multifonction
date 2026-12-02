@@ -5,7 +5,8 @@ export type EntryStatus = 'done' | 'missed' | 'postponed';
 export interface Habit {
   id: string;
   name: string;
-  emoji: string;
+  /** Nom d’icône Lucide (voir lib/icons) */
+  icon: string;
   color: string;
   /** check = fait / pas fait ; count = on saisit un nombre */
   kind: HabitKind;

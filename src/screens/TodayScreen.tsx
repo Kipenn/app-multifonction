@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Redo2, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { addDays, relativeLabel, formatLong, todayKey } from '../lib/dates';
 import { getEntry, periodProgress } from '../lib/stats';
 import { goalLabel } from '../lib/format';
+import { HabitIcon } from '../lib/icons';
 import type { Habit } from '../lib/types';
 import Stepper from '../components/Stepper';
 
@@ -19,38 +21,36 @@ export default function TodayScreen({ onGoHabits }: { onGoHabits: () => void }) 
   return (
     <div className="screen">
       <header className="day-header">
-        <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Jour précédent">‹</button>
+        <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Jour précédent">
+          <ChevronLeft size={18} strokeWidth={1.5} />
+        </button>
         <div className="day-title">
           <h1>{relativeLabel(date)}</h1>
-          {date !== today && <button className="link" onClick={() => setDate(today)}>Revenir à aujourd'hui</button>}
-          {date === today && <p className="muted">{formatLong(date)}</p>}
+          {date === today
+            ? <p className="text-2">{formatLong(date)}</p>
+            : <button className="link" onClick={() => setDate(today)}>Revenir à aujourd’hui</button>}
         </div>
-        <button
-          className="icon-btn"
-          onClick={() => setDate(addDays(date, 1))}
-          disabled={date >= today}
-          aria-label="Jour suivant"
-        >›</button>
+        <button className="icon-btn" onClick={() => setDate(addDays(date, 1))} disabled={date >= today} aria-label="Jour suivant">
+          <ChevronRight size={18} strokeWidth={1.5} />
+        </button>
       </header>
 
       {visible.length > 0 && (
         <div className="day-progress">
-          <div className="bar"><div className="bar-fill" style={{ width: `${ratio * 100}%` }} /></div>
-          <span>{doneCount}/{visible.length} objectifs atteints</span>
+          <div className="bar"><div className="bar-fill" style={{ transform: `scaleX(${ratio})` }} /></div>
+          <span className="num">{doneCount}/{visible.length} objectifs atteints</span>
         </div>
       )}
 
       {visible.length === 0 && (
         <div className="empty">
-          <p>Aucune habitude pour l'instant.</p>
+          <p>Aucune habitude pour l’instant</p>
           <button className="btn primary" onClick={onGoHabits}>Créer ma première habitude</button>
         </div>
       )}
 
       <div className="list">
-        {visible.map((h) => (
-          <HabitRow key={h.id} habit={h} date={date} />
-        ))}
+        {visible.map((h) => <HabitRow key={h.id} habit={h} date={date} />)}
       </div>
     </div>
   );
@@ -66,53 +66,46 @@ function HabitRow({ habit, date }: { habit: Habit; date: string }) {
   const yesterday = getEntry(entries, habit.id, addDays(date, -1));
   const carried = yesterday?.status === 'postponed' && !value;
 
-  // Bouton principal « fait » pour les habitudes oui/non à une fois par jour (ou hebdo)
+  // Case à cocher pour les habitudes oui/non à une fois par jour (ou hebdo)
   const simple = habit.kind === 'check' && (habit.period === 'week' || habit.target === 1);
 
-  const setValue = (v: number) =>
-    setEntry(habit.id, date, v > 0 ? { status: 'done', value: v } : null);
+  const setValue = (v: number) => setEntry(habit.id, date, v > 0 ? { status: 'done', value: v } : null);
   const toggleStatus = (status: 'missed' | 'postponed') =>
     setEntry(habit.id, date, e?.status === status ? null : { status, value: 0 });
 
-  const stateClass = value > 0 ? 'is-done' : e?.status === 'missed' ? 'is-missed' : e?.status === 'postponed' ? 'is-postponed' : '';
+  const stateClass = e?.status === 'missed' ? 'is-missed' : '';
 
   return (
     <div className={`card habit-row ${stateClass}`} style={{ ['--c' as string]: habit.color }}>
       <div className="habit-main">
-        <span className="emoji">{habit.emoji}</span>
+        <span className="icon-box"><HabitIcon name={habit.icon} /></span>
         <div className="habit-info">
           <div className="habit-name">{habit.name}</div>
           <div className="habit-meta">
-            {goalLabel(habit)}
-            {habit.period === 'week' && (
-              <span className={`pill ${reached ? 'ok' : ''}`}>{Math.min(progress, 999)}/{habit.target} cette semaine</span>
-            )}
-            {habit.period === 'day' && habit.target > 1 && (
-              <span className={`pill ${reached ? 'ok' : ''}`}>{progress}/{habit.target}</span>
-            )}
-            {carried && <span className="pill warn">Reporté d'hier</span>}
+            <span>{goalLabel(habit)}</span>
+            {habit.period === 'week' && <span className={`num ${reached ? 'pos' : ''}`}>{progress}/{habit.target} cette semaine</span>}
+            {habit.period === 'day' && habit.target > 1 && <span className={`num ${reached ? 'pos' : ''}`}>{progress}/{habit.target}</span>}
+            {carried && <span className="accent-text">Reporté d’hier</span>}
           </div>
         </div>
 
         {simple ? (
-          <button
-            className={`check ${value > 0 ? 'on' : ''}`}
-            onClick={() => setValue(value > 0 ? 0 : 1)}
-            aria-label="Marquer comme fait"
-          >✓</button>
+          <button className={`case ${value > 0 ? 'on' : ''}`} onClick={() => setValue(value > 0 ? 0 : 1)} aria-pressed={value > 0} aria-label="Marquer comme fait">
+            <Check size={20} strokeWidth={2} />
+          </button>
         ) : (
           <Stepper value={value} onChange={setValue} />
         )}
       </div>
 
       <div className="habit-actions">
-        <button className={`chip ${e?.status === 'missed' ? 'chip-missed' : ''}`} onClick={() => toggleStatus('missed')}>
-          ✕ Pas fait
+        <button className={`chip ${e?.status === 'missed' ? 'chip-missed' : ''}`} onClick={() => toggleStatus('missed')} aria-pressed={e?.status === 'missed'}>
+          <X size={16} strokeWidth={1.5} /> Pas fait
         </button>
-        <button className={`chip ${e?.status === 'postponed' ? 'chip-postponed' : ''}`} onClick={() => toggleStatus('postponed')}>
-          ↷ Demain
+        <button className={`chip ${e?.status === 'postponed' ? 'chip-postponed' : ''}`} onClick={() => toggleStatus('postponed')} aria-pressed={e?.status === 'postponed'}>
+          <Redo2 size={16} strokeWidth={1.5} /> Demain
         </button>
-        {value > 0 && <span className="done-label">{reached ? 'Objectif atteint 🎉' : 'Fait'}</span>}
+        {value > 0 && <span className="done-label">{reached ? 'Objectif atteint' : 'Fait'}</span>}
       </div>
     </div>
   );

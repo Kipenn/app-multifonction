@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Download, Plus, Upload } from 'lucide-react';
+import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
 import { goalLabel } from '../lib/format';
 import type { Habit, HabitKind, Period } from '../lib/types';
 import Stepper from '../components/Stepper';
 
-const EMOJIS = ['💧', '🏃', '📖', '🧘', '💪', '🥗', '😴', '🦷', '🚭', '📵', '✍️', '🎸', '🧠', '🚶', '☀️', '💊', '🧹', '💰', '🙏', '⭐'];
-const COLORS = ['#7c5cff', '#3ddc97', '#ff6b6b', '#ffb84d', '#4dabff', '#ff7ad9', '#2ee6d6', '#c3e64d'];
 
 type Draft = Omit<Habit, 'id' | 'createdAt' | 'archived'>;
 
 const emptyDraft = (): Draft => ({
   name: '',
-  emoji: EMOJIS[0],
-  color: COLORS[0],
+  icon: ICON_NAMES[0],
+  color: HABIT_COLORS[0],
   kind: 'check',
   period: 'day',
   target: 1,
@@ -39,22 +39,25 @@ export default function HabitsScreen() {
     <div className="screen">
       <header className="screen-header">
         <h1>Habitudes</h1>
-        <button className="btn primary" onClick={() => setEditing({ id: null, draft: emptyDraft() })}>+ Nouvelle</button>
+        <button className="btn primary" onClick={() => setEditing({ id: null, draft: emptyDraft() })}>
+          <Plus size={16} strokeWidth={1.5} /> Nouvelle
+        </button>
       </header>
 
-      {active.length === 0 && <p className="muted">Crée une habitude pour commencer le suivi.</p>}
+      {active.length === 0 && <p className="text-2">Crée une habitude pour commencer le suivi</p>}
 
       <div className="list">
         {active.map((h, i) => (
           <div key={h.id} className="card habit-manage" style={{ ['--c' as string]: h.color }}>
-            <span className="emoji">{h.emoji}</span>
+            <span className="icon-box"><HabitIcon name={h.icon} /></span>
+            <span className="dot" />
             <div className="habit-info" onClick={() => setEditing({ id: h.id, draft: { ...h } })}>
               <div className="habit-name">{h.name}</div>
               <div className="habit-meta">{goalLabel(h)}</div>
             </div>
             <div className="reorder">
-              <button disabled={i === 0} onClick={() => moveHabit(h.id, -1)}>▲</button>
-              <button disabled={i === active.length - 1} onClick={() => moveHabit(h.id, 1)}>▼</button>
+              <button disabled={i === 0} onClick={() => moveHabit(h.id, -1)} aria-label="Monter"><ChevronUp size={16} strokeWidth={1.5} /></button>
+              <button disabled={i === active.length - 1} onClick={() => moveHabit(h.id, 1)} aria-label="Descendre"><ChevronDown size={16} strokeWidth={1.5} /></button>
             </div>
           </div>
         ))}
@@ -66,7 +69,7 @@ export default function HabitsScreen() {
           <div className="list">
             {archived.map((h) => (
               <div key={h.id} className="card habit-manage archived">
-                <span className="emoji">{h.emoji}</span>
+                <span className="icon-box"><HabitIcon name={h.icon} /></span>
                 <div className="habit-info">
                   <div className="habit-name">{h.name}</div>
                 </div>
@@ -101,10 +104,10 @@ export default function HabitsScreen() {
 
 const PRESETS: { label: string; period: Period; target: number }[] = [
   { label: 'Tous les jours', period: 'day', target: 1 },
-  { label: '1× / semaine', period: 'week', target: 1 },
-  { label: '2× / semaine', period: 'week', target: 2 },
-  { label: '3× / semaine', period: 'week', target: 3 },
-  { label: '5× / semaine', period: 'week', target: 5 },
+  { label: '1 fois par semaine', period: 'week', target: 1 },
+  { label: '2 fois', period: 'week', target: 2 },
+  { label: '3 fois', period: 'week', target: 3 },
+  { label: '5 fois', period: 'week', target: 5 },
 ];
 
 function Editor(props: {
@@ -126,14 +129,16 @@ function Editor(props: {
 
         <label className="field">
           <span>Nom</span>
-          <input autoFocus value={d.name} placeholder="Ex : Boire de l'eau" onChange={(e) => set({ name: e.target.value })} />
+          <input autoFocus value={d.name} placeholder="Boire de l’eau" onChange={(e) => set({ name: e.target.value })} />
         </label>
 
         <div className="field">
           <span>Icône</span>
-          <div className="emoji-grid">
-            {EMOJIS.map((em) => (
-              <button key={em} className={`emoji-opt ${d.emoji === em ? 'sel' : ''}`} onClick={() => set({ emoji: em })}>{em}</button>
+          <div className="icon-grid">
+            {ICON_NAMES.map((name) => (
+              <button key={name} className={`icon-opt ${d.icon === name ? 'sel' : ''}`} onClick={() => set({ icon: name })} aria-label={name} aria-pressed={d.icon === name}>
+                <HabitIcon name={name} />
+              </button>
             ))}
           </div>
         </div>
@@ -141,7 +146,7 @@ function Editor(props: {
         <div className="field">
           <span>Couleur</span>
           <div className="color-row">
-            {COLORS.map((c) => (
+            {HABIT_COLORS.map((c) => (
               <button key={c} className={`color-opt ${d.color === c ? 'sel' : ''}`} style={{ background: c }} onClick={() => set({ color: c })} aria-label={c} />
             ))}
           </div>
@@ -173,7 +178,7 @@ function Editor(props: {
             <span>Au moins</span>
             <Stepper className="target-stepper" min={1} value={d.target} onChange={(v) => set({ target: v })} />
             {d.kind === 'count' ? (
-              <input className="unit" placeholder="unité (verres, pages…)" value={d.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} />
+              <input className="unit" placeholder="verres, pages, km" value={d.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} />
             ) : (
               <span>fois</span>
             )}
@@ -228,10 +233,10 @@ function DataSection() {
   return (
     <>
       <h2 className="section-title">Données</h2>
-      <p className="muted small">Tes données sont stockées sur cet appareil uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+      <p className="text-2 small data-note">Tes données sont stockées sur cet appareil uniquement. Pense à faire une sauvegarde de temps en temps.</p>
       <div className="preset-row">
-        <button className="chip" onClick={exportData}>⬇ Exporter</button>
-        <button className="chip" onClick={() => fileRef.current?.click()}>⬆ Importer</button>
+        <button className="chip" onClick={exportData}><Download size={16} strokeWidth={1.5} /> Exporter</button>
+        <button className="chip" onClick={() => fileRef.current?.click()}><Upload size={16} strokeWidth={1.5} /> Importer</button>
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
       </div>
     </>

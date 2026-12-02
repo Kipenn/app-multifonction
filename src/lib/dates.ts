@@ -55,7 +55,7 @@ export function formatShort(key: string): string {
 
 export function relativeLabel(key: string): string {
   const diff = daysBetween(todayKey(), key);
-  if (diff === 0) return "Aujourd'hui";
+  if (diff === 0) return 'Aujourd’hui';
   if (diff === -1) return 'Hier';
   if (diff === 1) return 'Demain';
   return formatLong(key);

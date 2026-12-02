@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Entries, Entry, Habit } from './types';
 import { todayKey } from './dates';
+import { HABIT_COLORS, LEGACY_COLORS, LEGACY_EMOJI } from './icons';
 
 interface State {
   habits: Habit[];
@@ -53,6 +54,24 @@ export const useStore = create<State>()(
       importData: (data) => set({ habits: data.habits, entries: data.entries }),
       reset: () => set({ habits: [], entries: {} }),
     }),
-    { name: 'multi-habits-v1' },
+    {
+      name: 'multi-habits-v1',
+      version: 1,
+      // v0 : habitudes avec émoji et couleurs vives -> icône Lucide et tons doux
+      migrate: (persisted, version) => {
+        const st = persisted as { habits: (Habit & { emoji?: string })[]; entries: Entries };
+        if (version < 1) {
+          st.habits = st.habits.map(({ emoji, ...h }) => {
+            const ci = LEGACY_COLORS.indexOf(h.color);
+            return {
+              ...h,
+              icon: h.icon ?? LEGACY_EMOJI[emoji ?? ''] ?? 'heart',
+              color: ci >= 0 ? HABIT_COLORS[ci] : h.color,
+            };
+          });
+        }
+        return st as unknown as State;
+      },
+    },
   ),
 );

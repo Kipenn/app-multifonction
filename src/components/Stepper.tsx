@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 
 /** Compteur − / + dont la valeur centrale peut aussi être saisie au clavier. */
 export default function Stepper({
@@ -9,10 +10,13 @@ export default function Stepper({
 
   return (
     <div className={`stepper ${className}`}>
-      <button onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Moins">−</button>
+      <button onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Moins">
+        <Minus size={16} strokeWidth={1.5} />
+      </button>
       <input
         className="stepper-val"
         inputMode="numeric"
+        aria-label="Valeur"
         value={text}
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
@@ -22,7 +26,9 @@ export default function Stepper({
         }}
         onBlur={() => setText(String(value))}
       />
-      <button onClick={() => onChange(value + 1)} aria-label="Plus">+</button>
+      <button onClick={() => onChange(value + 1)} aria-label="Plus">
+        <Plus size={16} strokeWidth={1.5} />
+      </button>
     </div>
   );
 }

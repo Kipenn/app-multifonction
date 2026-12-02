@@ -8,6 +8,7 @@ import {
 } from '../lib/stats';
 import { goalLabel, pct } from '../lib/format';
 import type { Entries, Habit } from '../lib/types';
+import { HabitIcon } from '../lib/icons';
 
 const RANGES = [
   { label: '7 j', days: 7 },
@@ -27,7 +28,7 @@ export default function StatsScreen() {
     return (
       <div className="screen">
         <header className="screen-header"><h1>Progression</h1></header>
-        <p className="muted">Crée des habitudes et remplis-les pour voir ta progression ici.</p>
+        <p className="text-2">Crée des habitudes et remplis-les pour voir ta progression ici</p>
       </div>
     );
   }
@@ -59,33 +60,31 @@ export default function StatsScreen() {
         </div>
       </header>
 
-      <div className="kpis">
-        <Kpi label="Assiduité" value={pct(avgRate)} sub={`sur ${days} jours`} />
-        <Kpi label="Aujourd'hui" value={`${doneToday}/${habits.length}`} sub="objectifs" />
-        <Kpi label="Meilleure série" value={`${best} j`} sub="en cours" />
-        <Kpi
-          label="Tendance"
-          value={trend === null ? '—' : `${trend >= 0 ? '+' : ''}${Math.round(trend * 100)} pts`}
-          sub="vs semaine dernière"
-          tone={trend === null ? undefined : trend >= 0 ? 'ok' : 'bad'}
-        />
-      </div>
+      <section className="card summary">
+        <div className="summary-main">
+          <span className="text-2 small">Assiduité sur {days} jours</span>
+          <span className="big num">{pct(avgRate)}</span>
+          {trend !== null && (
+            <span className={`small num ${trend >= 0 ? 'pos' : 'neg'}`}>
+              {trend >= 0 ? '+' : '−'}{Math.abs(Math.round(trend * 100))} pts par rapport à la semaine dernière
+            </span>
+          )}
+        </div>
+        <dl className="summary-side">
+          <div><dt>Aujourd’hui</dt><dd className="num">{doneToday}/{habits.length}</dd></div>
+          <div><dt>Meilleure série</dt><dd className="num">{best} j</dd></div>
+        </dl>
+      </section>
 
       <section className="card chart-card">
         <h3>Assiduité par semaine</h3>
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={192}>
           <AreaChart data={weeklyData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-            <defs>
-              <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7c5cff" stopOpacity={0.5} />
-                <stop offset="100%" stopColor="#7c5cff" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid stroke="#252a35" vertical={false} />
-            <XAxis dataKey="label" tick={{ fill: '#8a90a0', fontSize: 10 }} interval="preserveStartEnd" tickLine={false} axisLine={false} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fill: '#8a90a0', fontSize: 10 }} tickLine={false} axisLine={false} unit="%" />
-            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} %`, 'Assiduité']} />
-            <Area type="monotone" dataKey="score" stroke="#7c5cff" strokeWidth={2} fill="url(#g)" connectNulls />
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" tick={axisTick} interval="preserveStartEnd" tickLine={false} axisLine={false} />
+            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={axisTick} tickLine={false} axisLine={false} unit="%" />
+            <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: C.text2 }} formatter={(v) => [`${v} %`, 'Assiduité']} />
+            <Area type="monotone" dataKey="score" stroke={C.accent} strokeWidth={2} fill={C.accent} fillOpacity={0.12} connectNulls isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </section>
@@ -93,15 +92,16 @@ export default function StatsScreen() {
       {habits.some((h) => h.period === 'day') && (
         <section className="card chart-card">
           <h3>Habitudes quotidiennes réussies</h3>
-          <ResponsiveContainer width="100%" height={160}>
+          <p className="text-3 small legend"><span className="key key-accent" /> toutes réussies <span className="key key-mid" /> en partie</p>
+          <ResponsiveContainer width="100%" height={144}>
             <BarChart data={dailyData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-              <CartesianGrid stroke="#252a35" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: '#8a90a0', fontSize: 10 }} interval="preserveStartEnd" tickLine={false} axisLine={false} />
-              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fill: '#8a90a0', fontSize: 10 }} tickLine={false} axisLine={false} unit="%" />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} %`, 'Réussi']} cursor={{ fill: '#ffffff10' }} />
-              <Bar dataKey="score" radius={[3, 3, 0, 0]}>
+              <CartesianGrid stroke={C.grid} vertical={false} />
+              <XAxis dataKey="label" tick={axisTick} interval="preserveStartEnd" tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={axisTick} tickLine={false} axisLine={false} unit="%" />
+              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: C.text2 }} formatter={(v) => [`${v} %`, 'Réussi']} cursor={{ fill: 'rgba(239,233,222,.04)' }} />
+              <Bar dataKey="score" radius={[2, 2, 0, 0]} isAnimationActive={false}>
                 {dailyData.map((d, i) => (
-                  <Cell key={i} fill={d.empty ? '#252a35' : d.score >= 100 ? '#3ddc97' : d.score >= 50 ? '#7c5cff' : '#ff6b6b'} />
+                  <Cell key={i} fill={d.empty ? C.raised : d.score >= 100 ? C.accent : C.mid} />
                 ))}
               </Bar>
             </BarChart>
@@ -119,35 +119,28 @@ export default function StatsScreen() {
   );
 }
 
-const tooltipStyle = { background: '#1a1e27', border: '1px solid #2c3240', borderRadius: 8, fontSize: 12 };
-
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'ok' | 'bad' }) {
-  return (
-    <div className="card kpi">
-      <div className="kpi-label">{label}</div>
-      <div className={`kpi-value ${tone ?? ''}`}>{value}</div>
-      <div className="kpi-sub">{sub}</div>
-    </div>
-  );
-}
+/** Couleurs de graphique, reprises de la palette (styles.css). */
+const C = { accent: '#d6a04a', mid: '#4a453e', raised: '#262421', grid: 'rgba(239,233,222,.06)', text2: '#aaa398', text3: '#8a847a' };
+const axisTick = { fill: C.text3, fontSize: 12 };
+const tooltipStyle = { background: '#262421', border: '1px solid rgba(239,233,222,.08)', borderRadius: 8, fontSize: 13, color: '#efe9de' };
 
 function HabitStats({ habit, entries, days }: { habit: Habit; entries: Entries; days: number }) {
   const unit = habit.period === 'day' ? 'j' : 'sem';
   return (
     <div className="card habit-stats" style={{ ['--c' as string]: habit.color }}>
       <div className="habit-main">
-        <span className="emoji">{habit.emoji}</span>
+        <span className="icon-box"><HabitIcon name={habit.icon} /></span>
         <div className="habit-info">
           <div className="habit-name">{habit.name}</div>
           <div className="habit-meta">{goalLabel(habit)}</div>
         </div>
-        <div className="rate">{pct(successRate(habit, entries, days))}</div>
+        <div className="rate num">{pct(successRate(habit, entries, days))}</div>
       </div>
-      <div className="mini-stats">
-        <div><b>{currentStreak(habit, entries)} {unit}</b><span>série</span></div>
-        <div><b>{bestStreak(habit, entries)} {unit}</b><span>record</span></div>
-        <div><b>{countPostponed(habit, entries, days)}</b><span>reports</span></div>
-      </div>
+      <dl className="mini-stats">
+        <div><dt>Série</dt><dd className="num">{currentStreak(habit, entries)} {unit}</dd></div>
+        <div><dt>Record</dt><dd className="num">{bestStreak(habit, entries)} {unit}</dd></div>
+        <div><dt>Reports</dt><dd className="num">{countPostponed(habit, entries, days)}</dd></div>
+      </dl>
       {habit.period === 'day' ? <Heatmap habit={habit} entries={entries} /> : <WeekBars habit={habit} entries={entries} />}
     </div>
   );
@@ -191,8 +184,8 @@ function WeekBars({ habit, entries }: { habit: Habit; entries: Entries }) {
         const v = periodProgress(habit, entries, ws);
         const ratio = Math.min(1, v / habit.target);
         return (
-          <div key={ws} className={`wb ${out ? 'out' : ''}`} title={`${formatShort(ws)} : ${v}/${habit.target}`}>
-            <div className="wb-fill" style={{ height: `${ratio * 100}%`, opacity: ratio >= 1 ? 1 : 0.55 }} />
+          <div key={ws} className={`wb ${out ? 'out' : ''}`} title={`${formatShort(ws)} : ${v}/${habit.target}`}>
+            <div className={`wb-fill ${ratio >= 1 ? 'full' : ''}`} style={{ height: `${ratio * 100}%` }} />
           </div>
         );
       })}

@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import { CalendarCheck, ListChecks, TrendingUp, type LucideIcon } from 'lucide-react';
 import TodayScreen from './screens/TodayScreen';
 import StatsScreen from './screens/StatsScreen';
 import HabitsScreen from './screens/HabitsScreen';
 
 type Tab = 'today' | 'stats' | 'habits';
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'today', label: "Aujourd'hui", icon: '✓' },
-  { id: 'stats', label: 'Progression', icon: '📈' },
-  { id: 'habits', label: 'Habitudes', icon: '⚙' },
+const TABS: { id: Tab; label: string; Icon: LucideIcon }[] = [
+  { id: 'today', label: 'Aujourd’hui', Icon: CalendarCheck },
+  { id: 'stats', label: 'Progression', Icon: TrendingUp },
+  { id: 'habits', label: 'Habitudes', Icon: ListChecks },
 ];
 
 export default function App() {
@@ -21,14 +22,10 @@ export default function App() {
         {tab === 'habits' && <HabitsScreen />}
       </main>
       <nav className="tabbar">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={`tab ${tab === t.id ? 'active' : ''}`}
-            onClick={() => setTab(t.id)}
-          >
-            <span className="tab-icon">{t.icon}</span>
-            <span className="tab-label">{t.label}</span>
+        {TABS.map(({ id, label, Icon }) => (
+          <button key={id} className={`tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
+            <Icon size={18} strokeWidth={1.5} aria-hidden />
+            <span>{label}</span>
           </button>
         ))}
       </nav>

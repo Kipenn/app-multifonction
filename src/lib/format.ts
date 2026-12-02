@@ -10,10 +10,7 @@ export function n(v: number): string {
 export function goalLabel(h: Habit): string {
   const per = h.period === 'day' ? 'jour' : h.period === 'week' ? 'semaine' : 'mois';
   const unit = h.kind === 'count' ? h.unit || 'fois' : 'fois';
-  if (h.goal === 'atMost') {
-    if (h.target === 0) return 'À éviter, jamais';
-    return `Au plus ${n(h.target)}${NBSP}${unit} par ${per}`;
-  }
+  if (h.target === 0) return 'À éviter, jamais';
   if (h.kind === 'count') return `${n(h.target)}${NBSP}${unit} par ${per}`;
   if (h.target === 1) return h.period === 'day' ? 'Tous les jours' : `Une fois par ${per}`;
   return `${h.target}${NBSP}fois par ${per}`;

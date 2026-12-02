@@ -12,12 +12,7 @@ export interface Habit {
   kind: HabitKind;
   /** Période de l'objectif */
   period: Period;
-  /**
-   * Sens de l'objectif : atLeast = habitude à prendre (au moins `target`),
-   * atMost = habitude à éviter (au plus `target`, 0 = jamais). Absent = atLeast.
-   */
-  goal?: 'atLeast' | 'atMost';
-  /** Objectif ou limite : nombre de fois (ou quantité) par période */
+  /** Objectif : au moins `target` par période. 0 = habitude à éviter (jamais, aucun écart toléré) */
   target: number;
   /** Incrément du compteur pour les quantités (ex. 1000 pas). Absent = 1. */
   step?: number;

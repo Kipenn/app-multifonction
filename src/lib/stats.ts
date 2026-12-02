@@ -13,7 +13,8 @@ export function shiftPeriod(p: Period, start: string, n: number): string {
   return p === 'day' ? addDays(start, n) : p === 'week' ? addDays(start, 7 * n) : addMonths(start, n);
 }
 
-export const isAvoid = (h: Habit) => h.goal === 'atMost';
+/** Objectif à 0 : habitude à éviter, le moindre écart est un échec. */
+export const isAvoid = (h: Habit) => h.target === 0;
 
 /** L'objectif est-il tenu pour cette progression ? (au moins / au plus) */
 export function goalMet(h: Habit, progress: number): boolean {

@@ -56,7 +56,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'multi-habits-v1',
-      version: 1,
+      version: 2,
       // v0 : habitudes avec émoji et couleurs vives -> icône Lucide et tons doux
       migrate: (persisted, version) => {
         const st = persisted as { habits: (Habit & { emoji?: string })[]; entries: Entries };
@@ -68,6 +68,13 @@ export const useStore = create<State>()(
               icon: h.icon ?? LEGACY_EMOJI[emoji ?? ''] ?? 'heart',
               color: ci >= 0 ? HABIT_COLORS[ci] : h.color,
             };
+          });
+        }
+        if (version < 2) {
+          // Le sens « à éviter » est remplacé par un objectif à 0 (aucun écart toléré)
+          st.habits = st.habits.map((h) => {
+            const { goal, ...rest } = h as Habit & { goal?: string };
+            return goal === 'atMost' ? { ...rest, target: 0 } : rest;
           });
         }
         return st as unknown as State;

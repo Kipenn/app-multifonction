@@ -15,7 +15,6 @@ const emptyDraft = (): Draft => ({
   color: HABIT_COLORS[0],
   kind: 'check',
   period: 'day',
-  goal: 'atLeast',
   target: 1,
   step: 1,
   unit: '',
@@ -29,8 +28,7 @@ export default function HabitsScreen() {
   const save = () => {
     if (!editing || !editing.draft.name.trim()) return;
     const d = editing.draft;
-    const min = d.goal === 'atMost' ? 0 : 1;
-    const draft = { ...d, name: d.name.trim(), target: Math.max(min, d.target), step: Math.max(1, d.step ?? 1) };
+    const draft = { ...d, name: d.name.trim(), target: Math.max(0, d.target), step: Math.max(1, d.step ?? 1) };
     if (editing.id) updateHabit(editing.id, draft);
     else addHabit(draft);
     setEditing(null);
@@ -109,15 +107,11 @@ export default function HabitsScreen() {
 type Preset = { label: string; period: Period; target: number };
 const PRESETS: Preset[] = [
   { label: 'Tous les jours', period: 'day', target: 1 },
+  { label: 'Jamais', period: 'day', target: 0 },
   { label: '1 fois par semaine', period: 'week', target: 1 },
   { label: '2 fois', period: 'week', target: 2 },
   { label: '3 fois', period: 'week', target: 3 },
   { label: '1 fois par mois', period: 'month', target: 1 },
-];
-const AVOID_PRESETS: Preset[] = [
-  { label: 'Jamais', period: 'day', target: 0 },
-  { label: 'Au plus 1 fois par semaine', period: 'week', target: 1 },
-  { label: 'Au plus 1 fois par mois', period: 'month', target: 1 },
 ];
 const STEPS = [1, 10, 100, 500, 1000];
 
@@ -132,9 +126,8 @@ function Editor(props: {
 }) {
   const { draft: d, onChange } = props;
   const set = (patch: Partial<Draft>) => onChange({ ...d, ...patch });
-  const avoid = d.goal === 'atMost';
+  const avoid = d.target === 0;
   const step = d.kind === 'count' ? d.step ?? 1 : 1;
-  const presets = avoid ? AVOID_PRESETS : PRESETS;
 
   return (
     <div className="sheet-backdrop" onClick={props.onCancel}>
@@ -176,18 +169,10 @@ function Editor(props: {
         </div>
 
         <div className="field">
-          <span>Sens</span>
-          <div className="segmented">
-            <button className={!avoid ? 'sel' : ''} onClick={() => set({ goal: 'atLeast', target: Math.max(1, d.target) })}>À prendre</button>
-            <button className={avoid ? 'sel' : ''} onClick={() => set({ goal: 'atMost', target: d.kind === 'check' ? 0 : d.target })}>À éviter</button>
-          </div>
-        </div>
-
-        <div className="field">
-          <span>{avoid ? 'Limite' : 'Objectif'}</span>
+          <span>Objectif</span>
           {d.kind === 'check' && (
             <div className="preset-row">
-              {presets.map((p) => (
+              {PRESETS.map((p) => (
                 <button
                   key={p.label}
                   className={`chip ${d.period === p.period && d.target === p.target ? 'chip-sel' : ''}`}
@@ -197,8 +182,8 @@ function Editor(props: {
             </div>
           )}
           <div className="goal-row">
-            <span>{avoid ? 'Au plus' : 'Au moins'}</span>
-            <Stepper className="target-stepper" min={avoid ? 0 : 1} step={step} value={d.target} onChange={(v) => set({ target: v })} />
+            <span>Au moins</span>
+            <Stepper className="target-stepper" min={0} step={step} value={d.target} onChange={(v) => set({ target: v })} />
             {d.kind === 'count' ? (
               <input className="unit" placeholder="verres, pages, km" value={d.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} />
             ) : (
@@ -211,6 +196,7 @@ function Editor(props: {
               <option value="month">mois</option>
             </select>
           </div>
+          {avoid && <p className="text-3 small">0 = habitude à éviter. Le moindre écart compte comme un échec.</p>}
         </div>
 
         {d.kind === 'count' && (

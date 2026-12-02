@@ -79,9 +79,8 @@ function HabitRow({ habit, date }: { habit: Habit; date: string }) {
 
   let status: { text: string; cls: string } | null = null;
   if (avoid) {
-    if (!reached) status = { text: 'Limite dépassée', cls: 'neg' };
+    if (!reached) status = { text: 'Écart', cls: 'neg' };
     else if (e?.status === 'missed') status = { text: 'Évité', cls: 'pos' };
-    else if (value > 0) status = { text: 'Dans la limite', cls: 'text-2' };
   } else if (value > 0) {
     status = { text: reached ? 'Objectif atteint' : 'Fait', cls: 'pos' };
   }
@@ -94,8 +93,8 @@ function HabitRow({ habit, date }: { habit: Habit; date: string }) {
           <div className="habit-name">{habit.name}</div>
           <div className="habit-meta">
             <span>{goalLabel(habit)}</span>
-            {showCounter && !(avoid && habit.target === 0) && (
-              <span className={`num ${avoid ? (reached ? '' : 'neg') : reached ? 'pos' : ''}`}>{counter}</span>
+            {showCounter && !avoid && (
+              <span className={`num ${reached ? 'pos' : ''}`}>{counter}</span>
             )}
             {carried && <span className="accent-text">Reporté d’hier</span>}
           </div>

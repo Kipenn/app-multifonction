@@ -2,6 +2,7 @@
 
 ## Fait
 - Tracker d'habitudes (PWA React + Vite + TypeScript) : écrans Aujourd'hui, Habitudes, Progression.
+- Module Muscu (sélecteur Habitudes / Muscu) : modèles de séance, une ligne par série (É / 1, 2…, Précédent, kg, reps, ✓), chrono de repos avec bip et vibration, historique.
 - Dépôt git local avec un premier commit sur `main`.
 - Publication automatique prête : `.github/workflows/deploy.yml` (GitHub Pages, à chaque push sur `main`).
 - GitHub CLI installé (`C:\Program Files\GitHub CLI\gh.exe`) et connecté au compte **Kipenn**.
@@ -16,4 +17,5 @@
 
 ## Plus tard
 - Rappel quotidien par notification (nécessite un petit service d'envoi de notifications).
-- Module sport (modèles de séance, chrono de repos avec son).
+- Muscu : notification système en fin de repos quand le téléphone est verrouillé (aujourd'hui le bip ne sonne que si l'appli est ouverte).
+- Muscu : courbes de progression par exercice (charge max, volume).

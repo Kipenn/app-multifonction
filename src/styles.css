@@ -232,3 +232,86 @@ input.stepper-val:focus { outline: none; background: var(--raised-2); border-rad
 .done-label.text-2 { color: var(--text-2); }
 .done-label.neg { color: var(--neg); }
 .wb.fail { box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.4); }
+
+/* Sélecteur de module */
+.module-switch { margin-bottom: 20px; }
+.module-switch button { position: relative; }
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--pos); margin-left: 6px; vertical-align: 2px; }
+.grow { flex: 1; }
+.empty-hint { margin: 8px 0 16px; }
+textarea { font: inherit; color: var(--text-1); resize: vertical; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Muscu : modèles */
+.tpl-card { display: flex; align-items: center; gap: 12px; }
+.tpl-info { flex: 1; min-width: 0; text-align: left; }
+.tpl-ex { font-size: 13px; line-height: 20px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.free-session { width: 100%; height: 48px; margin-top: 16px; }
+
+/* Muscu : séance */
+.session-header { align-items: flex-start; }
+.session-header p { margin-top: 2px; font-size: 13px; line-height: 20px; }
+.ex-card { padding: 16px 12px; }
+.ex-head { display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; }
+.ex-name { flex: 1; font-size: 17px; line-height: 24px; color: var(--accent); }
+.ex-head .icon-btn { width: 36px; height: 36px; background: transparent; border-color: transparent; }
+.ex-head .icon-btn.on { background: var(--raised); }
+input.ex-name-input { flex: 1; font-size: 17px; font-weight: 500; color: var(--accent); }
+.ex-menu { background: var(--raised); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
+.ex-menu-rest { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ex-menu-rest .stepper { background: var(--raised-2); }
+.ex-menu-rest .stepper-val { min-width: 64px; text-align: center; font-weight: 500; }
+.ex-menu-actions, .set-menu { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-note { background: var(--accent-soft); color: var(--text-1); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 14px; line-height: 20px; }
+textarea.ex-note-input, input.ex-session-note { width: 100%; margin-bottom: 12px; font-size: 14px; line-height: 20px; }
+textarea.ex-note-input { background: var(--accent-soft); border-color: transparent; min-height: 40px; }
+input.ex-session-note { background: var(--raised); }
+
+.set-grid { display: flex; flex-direction: column; }
+.set-head, .set-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 64px 52px 44px; gap: 6px; align-items: center; }
+.set-grid.tpl .set-head, .set-grid.tpl .set-row { grid-template-columns: 36px 1fr 1fr; }
+.set-head { font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); padding: 0 4px 6px; }
+.set-head span { text-align: center; }
+.set-head span:nth-child(2) { text-align: left; }
+.set-grid.tpl .set-head span:nth-child(2) { text-align: center; }
+.set-row { padding: 4px; border-radius: 8px; transition: background-color 200ms var(--ease); }
+.set-row.done { background: rgba(76, 195, 138, 0.12); }
+.set-no { height: 40px; border-radius: 6px; font-weight: 500; color: var(--text-1); }
+.set-no.warm { color: var(--accent); }
+.set-prev { height: 40px; text-align: left; font-size: 13px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-prev:disabled { opacity: 1; }
+input.set-input { width: 100%; height: 40px; padding: 0 4px; text-align: center; font-weight: 500; font-size: 16px; background: var(--raised); border-color: transparent; }
+.set-row.done input.set-input { background: transparent; }
+.set-check { --c: var(--pos); width: 44px; height: 40px; border-color: var(--line); color: var(--text-3); }
+.set-check.on { border-color: var(--pos); }
+.set-menu { padding: 8px 4px; }
+
+.rest-line { display: flex; align-items: center; gap: 8px; padding: 2px 4px; font-size: 12px; line-height: 16px; color: var(--accent); }
+.rest-line::before, .rest-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.rest-active { padding: 6px 4px; display: flex; flex-direction: column; gap: 8px; }
+.rest-bar { position: relative; height: 32px; border-radius: 8px; background: var(--raised); overflow: hidden; }
+.rest-fill { position: absolute; inset: 0; background: rgba(214, 160, 74, 0.5); transform-origin: left; transition: transform 250ms linear; }
+.rest-time { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 500; color: var(--text-1) }
+.rest-ctrl { display: flex; gap: 8px; justify-content: center; }
+.add-set { width: 100%; margin-top: 12px; color: var(--text-2); }
+
+.add-ex { display: flex; gap: 8px; margin-top: 12px; }
+.add-ex input { flex: 1; min-width: 0; }
+.add-ex .btn { height: auto; }
+
+/* Muscu : historique */
+.hist-head { width: 100%; text-align: left; }
+.hist-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.hist-ex { width: 100%; }
+.hist-sets { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 20px; }
+.hist-sets li { display: flex; gap: 12px; }
+.hist-sets li span { width: 16px; text-align: center; }
+.days-row { display: flex; gap: 4px; }
+.day-opt {
+  flex: 1; height: 40px; border-radius: 8px; background: var(--raised); color: var(--text-3);
+  border: 1px solid transparent; font-size: 13px;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.day-opt.sel { background: var(--raised-2); border-color: var(--line); color: var(--text-1); }
+.habit-meta svg { vertical-align: -1px; }
+.notif-msg { margin-top: 8px; }

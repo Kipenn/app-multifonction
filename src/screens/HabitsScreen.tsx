@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Download, Plus, Upload } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Download, Plus, Upload } from 'lucide-react';
+import NotificationsSection from '../components/NotificationsSection';
 import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
 import { goalLabel, n } from '../lib/format';
@@ -55,7 +56,10 @@ export default function HabitsScreen() {
             <span className="dot" />
             <div className="habit-info" onClick={() => setEditing({ id: h.id, draft: { ...h } })}>
               <div className="habit-name">{h.name}</div>
-              <div className="habit-meta">{goalLabel(h)}</div>
+              <div className="habit-meta">
+                <span>{goalLabel(h)}</span>
+                {h.reminder && <span className="num"><Bell size={12} strokeWidth={1.5} /> {h.reminder.time.replace(':', ' h ')}</span>}
+              </div>
             </div>
             <div className="reorder">
               <button disabled={i === 0} onClick={() => moveHabit(h.id, -1)} aria-label="Monter"><ChevronUp size={16} strokeWidth={1.5} /></button>
@@ -82,6 +86,7 @@ export default function HabitsScreen() {
         </>
       )}
 
+      <NotificationsSection />
       <DataSection />
 
       {editing && (
@@ -114,6 +119,14 @@ const PRESETS: Preset[] = [
   { label: '1 fois par mois', period: 'month', target: 1 },
 ];
 const STEPS = [1, 10, 100, 500, 1000];
+const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const DAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+function reminderLabel(r: { time: string; days: number[] }): string {
+  const t = r.time.replace(':', ' h ');
+  if (r.days.length === 0) return `Notification tous les jours à ${t}`;
+  return `Notification le ${r.days.map((i) => DAY_NAMES[i]).join(', ')} à ${t}`;
+}
 
 function Editor(props: {
   draft: Draft;
@@ -213,6 +226,53 @@ function Editor(props: {
             <p className="text-3 small">Chaque appui sur + ajoute {n(d.step ?? 1)}{' '}{d.unit || 'fois'}</p>
           </div>
         )}
+
+        <div className="field">
+          <span>Rappel</span>
+          <div className="goal-row">
+            <button
+              className={`chip ${d.reminder ? 'chip-sel' : ''}`}
+              onClick={() => set({ reminder: d.reminder ? undefined : { time: '20:00', days: [] } })}
+              aria-pressed={Boolean(d.reminder)}
+            >
+              <Bell size={16} strokeWidth={1.5} /> {d.reminder ? 'Activé' : 'Aucun'}
+            </button>
+            {d.reminder && (
+              <input
+                type="time"
+                aria-label="Heure du rappel"
+                value={d.reminder.time}
+                onChange={(e) => e.target.value && set({ reminder: { ...d.reminder!, time: e.target.value } })}
+              />
+            )}
+          </div>
+          {d.reminder && (
+            <>
+              <div className="days-row" role="group" aria-label="Jours du rappel">
+                {DAYS.map((label, i) => {
+                  const days = d.reminder!.days;
+                  const on = days.length === 0 || days.includes(i);
+                  return (
+                    <button
+                      key={i}
+                      className={`day-opt ${on ? 'sel' : ''}`}
+                      aria-pressed={on}
+                      aria-label={DAY_NAMES[i]}
+                      onClick={() => {
+                        const all = days.length === 0 ? [0, 1, 2, 3, 4, 5, 6] : days;
+                        let next = on ? all.filter((x) => x !== i) : [...all, i].sort();
+                        if (next.length === 0) return; // au moins un jour
+                        if (next.length === 7) next = [];
+                        set({ reminder: { ...d.reminder!, days: next } });
+                      }}
+                    >{label}</button>
+                  );
+                })}
+              </div>
+              <p className="text-3 small">{reminderLabel(d.reminder)}</p>
+            </>
+          )}
+        </div>
 
         <div className="sheet-actions">
           <button className="btn" onClick={props.onCancel}>Annuler</button>

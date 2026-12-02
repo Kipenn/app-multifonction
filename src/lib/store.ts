@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Entries, Entry, Habit } from './types';
 import { todayKey } from './dates';
 import { HABIT_COLORS, LEGACY_COLORS, LEGACY_EMOJI } from './icons';
+import { uid } from './uid';
 
 interface State {
   habits: Habit[];
@@ -16,7 +17,6 @@ interface State {
   reset: () => void;
 }
 
-const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 export const useStore = create<State>()(
   persist(

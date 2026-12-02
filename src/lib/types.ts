@@ -18,6 +18,8 @@ export interface Habit {
   step?: number;
   /** Unité pour les habitudes quantitatives (verres, pages, km...) */
   unit?: string;
+  /** Rappel par notification : heure locale HH:MM et jours (0 = lundi). Jours vides = tous les jours */
+  reminder?: { time: string; days: number[] };
   createdAt: string; // clé de date
   archived: boolean;
 }

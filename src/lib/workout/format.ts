@@ -19,4 +19,9 @@ export const duration = (ms: number) => {
   return `${Math.floor(min / 60)}${NBSP}h${NBSP}${String(min % 60).padStart(2, '0')}`;
 };
 
-export const setLabel = (k: number, r: number) => `${kg(k)}${NBSP}kg × ${r}`;
+/** « 80 kg × 5 », « 1:00 », « 10 kg · 0:45 » selon le type d'exercice */
+export const setLabel = (s: { kg: number; reps: number; sec?: number }, timed = false) => {
+  if (!timed) return `${kg(s.kg)}${NBSP}kg × ${s.reps}`;
+  const t = clock(s.sec ?? 0);
+  return s.kg ? `${kg(s.kg)}${NBSP}kg · ${t}` : t;
+};

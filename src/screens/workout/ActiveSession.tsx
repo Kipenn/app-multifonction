@@ -17,9 +17,10 @@ export interface Finished {
 export default function ActiveSession({ onFinished }: { onFinished: (f: Finished | null) => void }) {
   const active = useWorkout((s) => s.active)!;
   const rest = useWorkout((s) => s.rest);
+  const work = useWorkout((s) => s.work);
   const history = useWorkout((s) => s.history);
   const templates = useWorkout((s) => s.templates);
-  const { editActive, toggleSet, finishSession, discardSession } = useWorkout();
+  const { editActive, toggleSet, startWork, finishSession, discardSession } = useWorkout();
   const now = useNow(1000);
 
   const previous = useMemo(() => lastByName(history), [history]);
@@ -60,6 +61,8 @@ export default function ActiveSession({ onFinished }: { onFinished: (f: Finished
             isLast={i === active.exercises.length - 1}
             previous={previous.get(ex.name.trim().toLowerCase())}
             rest={rest}
+            work={work}
+            onStartWork={(setId) => { unlockAudio(); startWork(ex.id, setId); }}
             onChange={(fn) => editActive((list) => updateEx(list, ex.id, fn))}
             onMove={(dir) => editActive((list) => moveEx(list, ex.id, dir))}
             onRemove={() => editActive((list) => list.filter((e) => e.id !== ex.id))}
@@ -70,7 +73,7 @@ export default function ActiveSession({ onFinished }: { onFinished: (f: Finished
 
       {active.exercises.length === 0 && <p className="text-2 empty-hint">Ajoute ton premier exercice</p>}
 
-      <AddExercise onAdd={(name) => editActive((list) => [...list, newExercise(name)])} />
+      <AddExercise onAdd={(name, kind) => editActive((list) => [...list, newExercise(name, kind)])} />
 
       <div className="sheet-danger">
         <button className="link danger" onClick={() => { if (confirm('Abandonner la séance ? Rien ne sera enregistré.')) { discardSession(); onFinished(null); } }}>

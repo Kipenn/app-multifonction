@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { uid } from '../uid';
-import { cloneExercises } from './ops';
+import { cloneExercises, restsAfter } from './ops';
 import type { RestTimer, Session, Template, WExercise, WSet } from './types';
 
 interface State {
@@ -10,6 +10,8 @@ interface State {
   history: Session[];
   active: Session | null;
   rest: RestTimer | null;
+  /** Chrono d'effort d'une série chronométrée en cours */
+  work: RestTimer | null;
 
   saveTemplate: (t: Template) => void;
   deleteTemplate: (id: string) => void;
@@ -18,6 +20,10 @@ interface State {
   /** Modifie les exercices de la séance en cours */
   editActive: (fn: (list: WExercise[]) => WExercise[]) => void;
   toggleSet: (exerciseId: string, setId: string) => void;
+  /** Lance le chrono d'effort d'une série chronométrée */
+  startWork: (exerciseId: string, setId: string) => void;
+  /** Fin du chrono d'effort : valide la série avec la durée tenue, puis lance le repos */
+  completeWork: (early?: boolean) => void;
   adjustRest: (deltaSec: number) => void;
   clearRest: () => void;
   /** Termine la séance ; renvoie la séance enregistrée (ou null si rien n'était validé) */
@@ -33,6 +39,7 @@ export const useWorkout = create<State>()(
       history: [],
       active: null,
       rest: null,
+      work: null,
 
       saveTemplate: (t) =>
         set((s) => ({
@@ -53,6 +60,7 @@ export const useWorkout = create<State>()(
             exercises: t ? cloneExercises(t.exercises) : [],
           },
           rest: null,
+          work: null,
         });
       },
 
@@ -62,8 +70,9 @@ export const useWorkout = create<State>()(
           const exercises = fn(s.active.exercises);
           // Le chrono suit sa série : si elle a disparu, on l'arrête
           const r = s.rest;
-          const still = r && exercises.some((e) => e.id === r.exerciseId && e.sets.some((x) => x.id === r.setId));
-          return { active: { ...s.active, exercises }, rest: still ? r : null };
+          const alive = (t: RestTimer | null) =>
+            t && exercises.some((e) => e.id === t.exerciseId && e.sets.some((x) => x.id === t.setId)) ? t : null;
+          return { active: { ...s.active, exercises }, rest: alive(r), work: alive(s.work) };
         }),
 
       toggleSet: (exerciseId, setId) =>
@@ -77,7 +86,7 @@ export const useWorkout = create<State>()(
               sets: e.sets.map((x): WSet => {
                 if (x.id !== setId) return x;
                 const done = !x.done;
-                if (done && e.restSec > 0) {
+                if (done && restsAfter(e, setId)) {
                   rest = { exerciseId, setId, endsAt: Date.now() + e.restSec * 1000, durationSec: e.restSec };
                 } else if (!done && rest?.setId === setId) {
                   rest = null;
@@ -86,8 +95,33 @@ export const useWorkout = create<State>()(
               }),
             };
           });
-          return { active: { ...s.active, exercises }, rest };
+          const work = s.work?.setId === setId ? null : s.work;
+          return { active: { ...s.active, exercises }, rest, work };
         }),
+
+      startWork: (exerciseId, setId) =>
+        set((s) => {
+          const e = s.active?.exercises.find((x) => x.id === exerciseId);
+          const x = e?.sets.find((y) => y.id === setId);
+          if (!e || !x || !x.sec) return s;
+          return { work: { exerciseId, setId, endsAt: Date.now() + x.sec * 1000, durationSec: x.sec }, rest: null };
+        }),
+
+      completeWork: (early = false) => {
+        const w = get().work;
+        if (!w) return;
+        const held = early ? Math.max(1, Math.round(w.durationSec - (w.endsAt - Date.now()) / 1000)) : w.durationSec;
+        set((s) => {
+          if (!s.active) return { work: null };
+          let rest: RestTimer | null = s.rest;
+          const exercises = s.active.exercises.map((e) => {
+            if (e.id !== w.exerciseId) return e;
+            if (restsAfter(e, w.setId)) rest = { exerciseId: e.id, setId: w.setId, endsAt: Date.now() + e.restSec * 1000, durationSec: e.restSec };
+            return { ...e, sets: e.sets.map((x) => (x.id === w.setId ? { ...x, sec: held, done: true } : x)) };
+          });
+          return { active: { ...s.active, exercises }, work: null, rest };
+        });
+      },
 
       adjustRest: (delta) =>
         set((s) => {
@@ -105,14 +139,14 @@ export const useWorkout = create<State>()(
           .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
           .filter((e) => e.sets.length > 0);
         if (exercises.length === 0) {
-          set({ active: null, rest: null });
+          set({ active: null, rest: null, work: null });
           return null;
         }
         const done: Session = { ...a, endedAt: Date.now(), exercises };
-        set((s) => ({ history: [done, ...s.history], active: null, rest: null }));
+        set((s) => ({ history: [done, ...s.history], active: null, rest: null, work: null }));
         return done;
       },
-      discardSession: () => set({ active: null, rest: null }),
+      discardSession: () => set({ active: null, rest: null, work: null }),
       deleteSession: (id) => set((s) => ({ history: s.history.filter((h) => h.id !== id) })),
     }),
     { name: 'multi-workout-v1', version: 0 },

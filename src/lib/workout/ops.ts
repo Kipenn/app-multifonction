@@ -1,15 +1,26 @@
 import { uid } from '../uid';
-import type { SetType, WExercise, WSet } from './types';
+import type { ExerciseKind, SetType, WExercise, WSet } from './types';
 
 /** Opérations pures sur une liste d'exercices, partagées par la séance et l'éditeur de modèle. */
 
 export const DEFAULT_REST = 120;
 
-export const newSet = (type: SetType = 'normal', kg = 0, reps = 0): WSet => ({ id: uid(), type, kg, reps, done: false });
+export const DEFAULT_HOLD = 60;
 
-export const newExercise = (name: string): WExercise => ({
-  id: uid(), name, restSec: DEFAULT_REST, sets: [newSet(), newSet(), newSet()],
-});
+export const newSet = (type: SetType = 'normal', kg = 0, reps = 0, sec?: number): WSet => ({ id: uid(), type, kg, reps, sec, done: false });
+
+export const isTimed = (e: WExercise) => e.kind === 'time';
+
+export const newExercise = (name: string, kind: ExerciseKind = 'reps'): WExercise => {
+  const mk = () => (kind === 'time' ? newSet('normal', 0, 0, DEFAULT_HOLD) : newSet());
+  return { id: uid(), name, kind, restSec: DEFAULT_REST, sets: [mk(), mk(), mk()] };
+};
+
+/** Pas de repos après une série si la suivante est une dégressive */
+export const restsAfter = (e: WExercise, setId: string) => {
+  const i = e.sets.findIndex((s) => s.id === setId);
+  return e.restSec > 0 && e.sets[i + 1]?.type !== 'drop';
+};
 
 /** Copie avec de nouveaux identifiants et séries non validées */
 export const cloneExercises = (list: WExercise[], keepSessionNote = false): WExercise[] =>
@@ -35,7 +46,8 @@ export const moveEx = (list: WExercise[], id: string, dir: -1 | 1) => {
 /** Ajoute une série qui reprend la charge et les reps de la dernière */
 export const addSet = (e: WExercise): WExercise => {
   const last = e.sets[e.sets.length - 1];
-  return { ...e, sets: [...e.sets, newSet('normal', last?.kg ?? 0, last?.reps ?? 0)] };
+  const sec = last?.sec ?? (isTimed(e) ? DEFAULT_HOLD : undefined);
+  return { ...e, sets: [...e.sets, newSet('normal', last?.kg ?? 0, last?.reps ?? 0, sec)] };
 };
 
 export const patchSet = (e: WExercise, setId: string, patch: Partial<WSet>): WExercise => ({

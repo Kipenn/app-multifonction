@@ -315,3 +315,28 @@ input.set-input { width: 100%; height: 40px; padding: 0 4px; text-align: center;
 .day-opt.sel { background: var(--raised-2); border-color: var(--line); color: var(--text-1); }
 .habit-meta svg { vertical-align: -1px; }
 .notif-msg { margin-top: 8px; }
+
+/* Muscu : dégressives et séries chronométrées */
+.set-no.drop { color: var(--text-2); font-style: italic; }
+.drop-link { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 21px; height: 16px; color: var(--text-3); font-size: 11px; line-height: 16px; }
+.drop-link::before { content: ''; width: 1px; height: 100%; background: var(--text-3); opacity: 0.5; }
+.set-menu-hint { width: 100%; }
+.set-check.running { border-color: var(--pos); color: var(--pos); }
+.set-row.running { background: rgba(76, 195, 138, 0.06); }
+.rest-active.work .rest-fill { background: rgba(76, 195, 138, 0.45); }
+.add-ex-box { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.add-ex-box .add-ex { margin-top: 0; }
+.add-ex-kind { display: flex; align-items: center; gap: 12px; }
+.add-ex-kind .segmented { flex: 1; }
+
+/* Confirmation d'un ajout rapide (raccourci de l'icône) */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + 72px); z-index: 20;
+  width: calc(100% - 40px); max-width: 520px;
+  padding: 12px 16px; border-radius: 10px;
+  background: var(--raised-2); border: 1px solid var(--line); color: var(--text-1);
+  animation: toast-in 200ms var(--ease);
+}
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

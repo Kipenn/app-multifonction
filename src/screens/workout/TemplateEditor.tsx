@@ -56,7 +56,7 @@ export default function TemplateEditor({ id, onClose }: { id: string | null; onC
         ))}
       </div>
 
-      <AddExercise onAdd={(name) => setDraft((d) => ({ ...d, exercises: [...d.exercises, newExercise(name)] }))} />
+      <AddExercise onAdd={(name, kind) => setDraft((d) => ({ ...d, exercises: [...d.exercises, newExercise(name, kind)] }))} />
 
       <div className="sheet-actions">
         <button className="btn" onClick={onClose}>Annuler</button>

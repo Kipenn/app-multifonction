@@ -45,10 +45,11 @@ export default function WorkoutHistory() {
                         <ol className="hist-sets num">
                           {e.sets.map((x) => {
                             if (x.type === 'normal') no += 1;
+                            const tag = x.type === 'warmup' ? 'É' : x.type === 'drop' ? 'D' : no;
                             return (
                               <li key={x.id}>
-                                <span className={x.type === 'warmup' ? 'accent-text' : 'text-3'}>{x.type === 'warmup' ? 'É' : no}</span>
-                                {setLabel(x.kg, x.reps)}
+                                <span className={x.type === 'warmup' ? 'accent-text' : 'text-3'}>{tag}</span>
+                                {setLabel(x, e.kind === 'time')}
                               </li>
                             );
                           })}

@@ -1,0 +1,17 @@
+name = "multi-push"
+workers_dev = true
+preview_urls = false
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "STORE"
+id = "df9d24c8ad5847edaea5f2648dcf5cc6"
+
+[vars]
+VAPID_SUBJECT = "https://kipenn.github.io/app-multifonction/"
+VAPID_PUBLIC_KEY = "BNPKuOmzQsfTKjHj4GMYaYWHru1MvVUItxCvAlvNUdvI1__5lbDLHai1tZaukCDn7hVJHSDYv6rOARfWJXglF1I"
+ALLOWED_ORIGINS = "https://kipenn.github.io,http://localhost:5173"

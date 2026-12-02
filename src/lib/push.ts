@@ -2,7 +2,7 @@ import type { Habit } from './types';
 import { goalLabel } from './format';
 
 /** Adresse du service d'envoi (Cloudflare Worker, dossier push-worker/) */
-export const PUSH_URL = 'https://multi-push.REMPLACER.workers.dev';
+export const PUSH_URL = 'https://multi-push.kipenn.workers.dev';
 /** Clé publique VAPID du service (la clé privée reste côté Cloudflare) */
 const VAPID_PUBLIC_KEY = 'BNPKuOmzQsfTKjHj4GMYaYWHru1MvVUItxCvAlvNUdvI1__5lbDLHai1tZaukCDn7hVJHSDYv6rOARfWJXglF1I';
 const DEVICE_KEY = 'multi-device-id';

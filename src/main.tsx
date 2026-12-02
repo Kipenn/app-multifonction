@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import App from './App';
+import { startReminderSync } from './lib/push';
 import './styles.css';
 
 registerSW({
@@ -19,6 +20,8 @@ registerSW({
     });
   },
 });
+
+startReminderSync();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

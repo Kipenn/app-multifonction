@@ -1,4 +1,5 @@
 import type { Habit } from './types';
+import { useStore } from './store';
 import { goalLabel } from './format';
 
 /** Adresse du service d'envoi (Cloudflare Worker, dossier push-worker/) */
@@ -78,7 +79,28 @@ export async function syncReminders(habits: Habit[], sub?: PushSubscription | nu
 }
 
 export async function testPush(): Promise<void> {
+  // Ré-enregistre d'abord l'appareil : le service peut ne pas le connaître encore
+  await syncReminders(useStore.getState().habits);
   await post('/test', { deviceId: deviceId() });
+}
+
+/**
+ * Envoie les rappels au service au démarrage, puis à chaque changement
+ * (si les notifications sont activées sur cet appareil).
+ */
+export function startReminderSync(): void {
+  if (!pushSupported()) return;
+  let last = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = (force = false) => {
+    const key = JSON.stringify(remindersFor(useStore.getState().habits));
+    if (!force && key === last) return;
+    last = key;
+    clearTimeout(timer);
+    timer = setTimeout(() => syncReminders(useStore.getState().habits).catch(() => { last = ''; }), 1000);
+  };
+  schedule(true);
+  useStore.subscribe(() => schedule());
 }
 
 export async function disablePush(): Promise<void> {

@@ -1,5 +1,5 @@
 export type HabitKind = 'check' | 'count';
-export type Period = 'day' | 'week';
+export type Period = 'day' | 'week' | 'month';
 export type EntryStatus = 'done' | 'missed' | 'postponed';
 
 export interface Habit {
@@ -12,8 +12,15 @@ export interface Habit {
   kind: HabitKind;
   /** Période de l'objectif */
   period: Period;
-  /** Objectif : nombre de fois (ou quantité) à atteindre par période */
+  /**
+   * Sens de l'objectif : atLeast = habitude à prendre (au moins `target`),
+   * atMost = habitude à éviter (au plus `target`, 0 = jamais). Absent = atLeast.
+   */
+  goal?: 'atLeast' | 'atMost';
+  /** Objectif ou limite : nombre de fois (ou quantité) par période */
   target: number;
+  /** Incrément du compteur pour les quantités (ex. 1000 pas). Absent = 1. */
+  step?: number;
   /** Unité pour les habitudes quantitatives (verres, pages, km...) */
   unit?: string;
   createdAt: string; // clé de date

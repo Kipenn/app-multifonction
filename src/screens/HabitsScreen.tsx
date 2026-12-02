@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Download, Plus, Upload } from 'lucide-react';
 import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
-import { goalLabel } from '../lib/format';
+import { goalLabel, n } from '../lib/format';
 import type { Habit, HabitKind, Period } from '../lib/types';
 import Stepper from '../components/Stepper';
 
@@ -15,7 +15,9 @@ const emptyDraft = (): Draft => ({
   color: HABIT_COLORS[0],
   kind: 'check',
   period: 'day',
+  goal: 'atLeast',
   target: 1,
+  step: 1,
   unit: '',
 });
 
@@ -26,7 +28,9 @@ export default function HabitsScreen() {
 
   const save = () => {
     if (!editing || !editing.draft.name.trim()) return;
-    const draft = { ...editing.draft, name: editing.draft.name.trim(), target: Math.max(1, editing.draft.target) };
+    const d = editing.draft;
+    const min = d.goal === 'atMost' ? 0 : 1;
+    const draft = { ...d, name: d.name.trim(), target: Math.max(min, d.target), step: Math.max(1, d.step ?? 1) };
     if (editing.id) updateHabit(editing.id, draft);
     else addHabit(draft);
     setEditing(null);
@@ -102,13 +106,20 @@ export default function HabitsScreen() {
   );
 }
 
-const PRESETS: { label: string; period: Period; target: number }[] = [
+type Preset = { label: string; period: Period; target: number };
+const PRESETS: Preset[] = [
   { label: 'Tous les jours', period: 'day', target: 1 },
   { label: '1 fois par semaine', period: 'week', target: 1 },
   { label: '2 fois', period: 'week', target: 2 },
   { label: '3 fois', period: 'week', target: 3 },
-  { label: '5 fois', period: 'week', target: 5 },
+  { label: '1 fois par mois', period: 'month', target: 1 },
 ];
+const AVOID_PRESETS: Preset[] = [
+  { label: 'Jamais', period: 'day', target: 0 },
+  { label: 'Au plus 1 fois par semaine', period: 'week', target: 1 },
+  { label: 'Au plus 1 fois par mois', period: 'month', target: 1 },
+];
+const STEPS = [1, 10, 100, 500, 1000];
 
 function Editor(props: {
   draft: Draft;
@@ -121,6 +132,9 @@ function Editor(props: {
 }) {
   const { draft: d, onChange } = props;
   const set = (patch: Partial<Draft>) => onChange({ ...d, ...patch });
+  const avoid = d.goal === 'atMost';
+  const step = d.kind === 'count' ? d.step ?? 1 : 1;
+  const presets = avoid ? AVOID_PRESETS : PRESETS;
 
   return (
     <div className="sheet-backdrop" onClick={props.onCancel}>
@@ -162,10 +176,18 @@ function Editor(props: {
         </div>
 
         <div className="field">
-          <span>Objectif</span>
+          <span>Sens</span>
+          <div className="segmented">
+            <button className={!avoid ? 'sel' : ''} onClick={() => set({ goal: 'atLeast', target: Math.max(1, d.target) })}>À prendre</button>
+            <button className={avoid ? 'sel' : ''} onClick={() => set({ goal: 'atMost', target: d.kind === 'check' ? 0 : d.target })}>À éviter</button>
+          </div>
+        </div>
+
+        <div className="field">
+          <span>{avoid ? 'Limite' : 'Objectif'}</span>
           {d.kind === 'check' && (
             <div className="preset-row">
-              {PRESETS.map((p) => (
+              {presets.map((p) => (
                 <button
                   key={p.label}
                   className={`chip ${d.period === p.period && d.target === p.target ? 'chip-sel' : ''}`}
@@ -175,8 +197,8 @@ function Editor(props: {
             </div>
           )}
           <div className="goal-row">
-            <span>Au moins</span>
-            <Stepper className="target-stepper" min={1} value={d.target} onChange={(v) => set({ target: v })} />
+            <span>{avoid ? 'Au plus' : 'Au moins'}</span>
+            <Stepper className="target-stepper" min={avoid ? 0 : 1} step={step} value={d.target} onChange={(v) => set({ target: v })} />
             {d.kind === 'count' ? (
               <input className="unit" placeholder="verres, pages, km" value={d.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} />
             ) : (
@@ -186,9 +208,25 @@ function Editor(props: {
             <select value={d.period} onChange={(e) => set({ period: e.target.value as Period })}>
               <option value="day">jour</option>
               <option value="week">semaine</option>
+              <option value="month">mois</option>
             </select>
           </div>
         </div>
+
+        {d.kind === 'count' && (
+          <div className="field">
+            <span>Pas du compteur</span>
+            <div className="goal-row">
+              <Stepper className="target-stepper" min={1} value={d.step ?? 1} onChange={(v) => set({ step: v })} />
+              <div className="preset-row">
+                {STEPS.map((v) => (
+                  <button key={v} className={`chip ${(d.step ?? 1) === v ? 'chip-sel' : ''}`} onClick={() => set({ step: v })}>{n(v)}</button>
+                ))}
+              </div>
+            </div>
+            <p className="text-3 small">Chaque appui sur + ajoute {n(d.step ?? 1)}{' '}{d.unit || 'fois'}</p>
+          </div>
+        )}
 
         <div className="sheet-actions">
           <button className="btn" onClick={props.onCancel}>Annuler</button>

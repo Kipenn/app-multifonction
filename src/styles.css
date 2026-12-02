@@ -225,3 +225,10 @@ input.stepper-val:focus { outline: none; background: var(--raised-2); border-rad
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .data-note { margin-bottom: 12px; }
+/* Habitude à éviter : la case marque un écart */
+.case.slip { border-color: rgba(229, 72, 77, 0.5); }
+.case.slip.on { background: var(--neg); border-color: var(--neg); color: var(--bg); }
+.chip-avoided { border-color: rgba(76, 195, 138, 0.36); color: var(--pos); }
+.done-label.text-2 { color: var(--text-2); }
+.done-label.neg { color: var(--neg); }
+.wb.fail { box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.4); }

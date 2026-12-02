@@ -60,3 +60,24 @@ export function relativeLabel(key: string): string {
   if (diff === 1) return 'Demain';
   return formatLong(key);
 }
+
+/** Premier jour du mois contenant la date. */
+export function monthStart(key: string): string {
+  return key.slice(0, 8) + '01';
+}
+
+/** Ajoute n mois à un premier jour de mois. */
+export function addMonths(start: string, n: number): string {
+  const d = fromKey(start);
+  return toKey(new Date(d.getFullYear(), d.getMonth() + n, 1));
+}
+
+/** Dernier jour du mois contenant la date. */
+export function monthEnd(key: string): string {
+  return addDays(addMonths(monthStart(key), 1), -1);
+}
+
+const fmtMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
+export function formatMonth(key: string): string {
+  return fmtMonth.format(fromKey(key));
+}

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../lib/store';
-import { addDays, formatShort, fromKey, todayKey, weekStart } from '../lib/dates';
+import { addDays, formatMonth, formatShort, fromKey, todayKey, weekStart } from '../lib/dates';
 import {
-  bestStreak, countPostponed, currentStreak, dayResult, globalDaily, globalWeekly,
-  periodProgress, successRate,
+  bestStreak, countPostponed, currentStreak, dayResult, globalDaily, globalWeekly, goalMet, isAvoid,
+  periodEnd, periodProgress, periodResult, periodStart, shiftPeriod, successRate,
 } from '../lib/stats';
-import { goalLabel, pct } from '../lib/format';
+import { goalLabel, n, pct } from '../lib/format';
 import type { Entries, Habit } from '../lib/types';
 import { HabitIcon } from '../lib/icons';
 
@@ -36,7 +36,7 @@ export default function StatsScreen() {
   const rates = habits.map((h) => successRate(h, entries, days)).filter((r): r is number => r !== null);
   const avgRate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
   const today = todayKey();
-  const doneToday = habits.filter((h) => periodProgress(h, entries, today) >= h.target).length;
+  const doneToday = habits.filter((h) => goalMet(h, periodProgress(h, entries, today))).length;
   const best = Math.max(0, ...habits.filter((h) => h.period === 'day').map((h) => currentStreak(h, entries)));
   const lastWeek = weekly[weekly.length - 2]?.score;
   const thisWeek = weekly[weekly.length - 1]?.score;
@@ -125,7 +125,8 @@ const axisTick = { fill: C.text3, fontSize: 12 };
 const tooltipStyle = { background: '#262421', border: '1px solid rgba(239,233,222,.08)', borderRadius: 8, fontSize: 13, color: '#efe9de' };
 
 function HabitStats({ habit, entries, days }: { habit: Habit; entries: Entries; days: number }) {
-  const unit = habit.period === 'day' ? 'j' : 'sem';
+  const unit = habit.period === 'day' ? 'j' : habit.period === 'week' ? 'sem' : 'mois';
+  const avoid = isAvoid(habit);
   return (
     <div className="card habit-stats" style={{ ['--c' as string]: habit.color }}>
       <div className="habit-main">
@@ -139,9 +140,9 @@ function HabitStats({ habit, entries, days }: { habit: Habit; entries: Entries; 
       <dl className="mini-stats">
         <div><dt>Série</dt><dd className="num">{currentStreak(habit, entries)} {unit}</dd></div>
         <div><dt>Record</dt><dd className="num">{bestStreak(habit, entries)} {unit}</dd></div>
-        <div><dt>Reports</dt><dd className="num">{countPostponed(habit, entries, days)}</dd></div>
+        {!avoid && <div><dt>Reports</dt><dd className="num">{countPostponed(habit, entries, days)}</dd></div>}
       </dl>
-      {habit.period === 'day' ? <Heatmap habit={habit} entries={entries} /> : <WeekBars habit={habit} entries={entries} />}
+      {habit.period === 'day' ? <Heatmap habit={habit} entries={entries} /> : <PeriodBars habit={habit} entries={entries} />}
     </div>
   );
 }
@@ -163,7 +164,7 @@ function Heatmap({ habit, entries }: { habit: Habit; entries: Entries }) {
               const v = periodProgress(habit, entries, d);
               if (r === 'success') cls += ' ok';
               else if (r === 'postponed') cls += ' post';
-              else if (v > 0) cls += ' partial';
+              else if (v > 0 && !isAvoid(habit)) cls += ' partial';
               else if (r === 'fail') cls += ' fail';
             }
             return <div key={d} className={cls} title={formatShort(d)} />;
@@ -174,17 +175,22 @@ function Heatmap({ habit, entries }: { habit: Habit; entries: Entries }) {
   );
 }
 
-function WeekBars({ habit, entries }: { habit: Habit; entries: Entries }) {
-  const cur = weekStart(todayKey());
-  const weeks = Array.from({ length: 12 }, (_, i) => addDays(cur, -7 * (11 - i)));
+/** Une barre par période (12 dernières semaines ou 12 derniers mois). */
+function PeriodBars({ habit, entries }: { habit: Habit; entries: Entries }) {
+  const cur = periodStart(habit.period, todayKey());
+  const periods = Array.from({ length: 12 }, (_, i) => shiftPeriod(habit.period, cur, i - 11));
+  const avoid = isAvoid(habit);
   return (
     <div className="weekbars">
-      {weeks.map((ws) => {
-        const out = addDays(ws, 6) < habit.createdAt;
-        const v = periodProgress(habit, entries, ws);
-        const ratio = Math.min(1, v / habit.target);
+      {periods.map((ps) => {
+        const out = periodEnd(habit.period, ps) < habit.createdAt;
+        const v = periodProgress(habit, entries, ps);
+        const r = periodResult(habit, entries, ps);
+        // À éviter : barre pleine si la limite est tenue, contour rouge si elle est dépassée
+        const ratio = avoid ? (r === 'fail' ? 0 : r === 'success' ? 1 : 0) : Math.min(1, v / habit.target);
+        const label = habit.period === 'month' ? formatMonth(ps) : formatShort(ps);
         return (
-          <div key={ws} className={`wb ${out ? 'out' : ''}`} title={`${formatShort(ws)} : ${v}/${habit.target}`}>
+          <div key={ps} className={`wb ${out ? 'out' : ''} ${avoid && r === 'fail' ? 'fail' : ''}`} title={`${label} : ${n(v)}/${n(habit.target)}`}>
             <div className={`wb-fill ${ratio >= 1 ? 'full' : ''}`} style={{ height: `${ratio * 100}%` }} />
           </div>
         );

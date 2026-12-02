@@ -1,5 +1,24 @@
-import type { Entries, Entry, Habit } from './types';
-import { addDays, range, todayKey, weekStart } from './dates';
+import type { Entries, Entry, Habit, Period } from './types';
+import { addDays, addMonths, monthEnd, monthStart, range, todayKey, weekStart } from './dates';
+
+/** Début de la période (jour, semaine du lundi, mois) qui contient la date. */
+export function periodStart(p: Period, date: string): string {
+  return p === 'day' ? date : p === 'week' ? weekStart(date) : monthStart(date);
+}
+export function periodEnd(p: Period, date: string): string {
+  return p === 'day' ? date : p === 'week' ? addDays(weekStart(date), 6) : monthEnd(date);
+}
+/** Début de la période décalée de n périodes. */
+export function shiftPeriod(p: Period, start: string, n: number): string {
+  return p === 'day' ? addDays(start, n) : p === 'week' ? addDays(start, 7 * n) : addMonths(start, n);
+}
+
+export const isAvoid = (h: Habit) => h.goal === 'atMost';
+
+/** L'objectif est-il tenu pour cette progression ? (au moins / au plus) */
+export function goalMet(h: Habit, progress: number): boolean {
+  return isAvoid(h) ? progress <= h.target : progress >= h.target;
+}
 
 export function getEntry(entries: Entries, habitId: string, date: string): Entry | undefined {
   return entries[habitId]?.[date];
@@ -14,9 +33,10 @@ export function dayValue(e: Entry | undefined): number {
 /** Somme réalisée sur la période qui contient `date`. */
 export function periodProgress(habit: Habit, entries: Entries, date: string): number {
   if (habit.period === 'day') return dayValue(getEntry(entries, habit.id, date));
-  const start = weekStart(date);
   let sum = 0;
-  for (let i = 0; i < 7; i++) sum += dayValue(getEntry(entries, habit.id, addDays(start, i)));
+  for (const d of range(periodStart(habit.period, date), periodEnd(habit.period, date))) {
+    sum += dayValue(getEntry(entries, habit.id, d));
+  }
   return sum;
 }
 
@@ -31,16 +51,28 @@ export type PeriodResult = 'success' | 'fail' | 'postponed' | 'pending';
  */
 export function dayResult(habit: Habit, entries: Entries, date: string): PeriodResult {
   const e = getEntry(entries, habit.id, date);
+  if (isAvoid(habit)) {
+    // Habitude à éviter : on note les écarts ; un jour passé sans dépassement est réussi
+    if (dayValue(e) > habit.target) return 'fail';
+    if (date < todayKey()) return 'success';
+    return e?.status === 'missed' ? 'success' : 'pending';
+  }
   if (dayValue(e) >= habit.target) return 'success';
   if (e?.status === 'postponed') return 'postponed';
   if (date >= todayKey()) return 'pending';
   return 'fail';
 }
 
-export function weekResult(habit: Habit, entries: Entries, ws: string): PeriodResult {
-  if (periodProgress(habit, entries, ws) >= habit.target) return 'success';
-  if (addDays(ws, 6) >= todayKey()) return 'pending';
-  return 'fail';
+/** Résultat d'une période (semaine ou mois) pour une habitude hebdomadaire ou mensuelle. */
+export function periodResult(habit: Habit, entries: Entries, start: string): PeriodResult {
+  const p = periodProgress(habit, entries, start);
+  const ended = periodEnd(habit.period, start) < todayKey();
+  if (isAvoid(habit)) {
+    if (p > habit.target) return 'fail';
+    return ended ? 'success' : 'pending';
+  }
+  if (p >= habit.target) return 'success';
+  return ended ? 'fail' : 'pending';
 }
 
 /** Score 0..1 d'une habitude sur une semaine donnée (null si pas active). */
@@ -48,8 +80,11 @@ export function weekScore(habit: Habit, entries: Entries, ws: string): number | 
   const we = addDays(ws, 6);
   const today = todayKey();
   if (we < habit.createdAt || ws > today) return null;
-  if (habit.period === 'week') {
-    return Math.min(1, periodProgress(habit, entries, ws) / habit.target);
+  if (habit.period !== 'day') {
+    // Semaine ou mois : progression de la période qui contient cette semaine
+    const p = periodProgress(habit, entries, ws);
+    if (isAvoid(habit)) return p <= habit.target ? 1 : 0;
+    return Math.min(1, p / habit.target);
   }
   let ok = 0;
   let total = 0;
@@ -64,13 +99,15 @@ export function weekScore(habit: Habit, entries: Entries, ws: string): number | 
   return total === 0 ? null : ok / total;
 }
 
-/** Série actuelle (en jours ou en semaines selon la période). */
+/** Série actuelle (en jours, semaines ou mois selon la période). */
 export function currentStreak(habit: Habit, entries: Entries): number {
   const today = todayKey();
   let streak = 0;
   if (habit.period === 'day') {
     let d = today;
-    if (dayResult(habit, entries, d) !== 'success') d = addDays(d, -1);
+    const r0 = dayResult(habit, entries, d);
+    if (r0 === 'fail') return 0; // écart aujourd'hui (habitude à éviter) : la série repart de zéro
+    if (r0 !== 'success') d = addDays(d, -1);
     while (d >= habit.createdAt) {
       const r = dayResult(habit, entries, d);
       if (r === 'success') streak++;
@@ -78,12 +115,14 @@ export function currentStreak(habit: Habit, entries: Entries): number {
       d = addDays(d, -1);
     }
   } else {
-    let ws = weekStart(today);
-    if (weekResult(habit, entries, ws) !== 'success') ws = addDays(ws, -7);
-    while (addDays(ws, 6) >= habit.createdAt) {
-      if (weekResult(habit, entries, ws) !== 'success') break;
+    let ps = periodStart(habit.period, today);
+    const r0 = periodResult(habit, entries, ps);
+    if (r0 === 'fail') return 0;
+    if (r0 !== 'success') ps = shiftPeriod(habit.period, ps, -1);
+    while (periodEnd(habit.period, ps) >= habit.createdAt) {
+      if (periodResult(habit, entries, ps) !== 'success') break;
       streak++;
-      ws = addDays(ws, -7);
+      ps = shiftPeriod(habit.period, ps, -1);
     }
   }
   return streak;
@@ -100,8 +139,8 @@ export function bestStreak(habit: Habit, entries: Entries): number {
       else if (r === 'fail') cur = 0;
     }
   } else {
-    for (let ws = weekStart(habit.createdAt); ws <= today; ws = addDays(ws, 7)) {
-      const r = weekResult(habit, entries, ws);
+    for (let ps = periodStart(habit.period, habit.createdAt); ps <= today; ps = shiftPeriod(habit.period, ps, 1)) {
+      const r = periodResult(habit, entries, ps);
       if (r === 'success') best = Math.max(best, ++cur);
       else if (r === 'fail') cur = 0;
     }
@@ -122,9 +161,9 @@ export function successRate(habit: Habit, entries: Entries, days: number): numbe
       else if (r === 'fail') total++;
     }
   } else {
-    for (let ws = weekStart(from); ws <= today; ws = addDays(ws, 7)) {
-      if (addDays(ws, 6) < habit.createdAt) continue;
-      const r = weekResult(habit, entries, ws);
+    for (let ps = periodStart(habit.period, from); ps <= today; ps = shiftPeriod(habit.period, ps, 1)) {
+      if (periodEnd(habit.period, ps) < habit.createdAt) continue;
+      const r = periodResult(habit, entries, ps);
       if (r === 'success') { ok++; total++; }
       else if (r === 'fail') total++;
     }

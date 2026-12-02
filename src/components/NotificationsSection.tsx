@@ -3,6 +3,8 @@ import { Bell, BellOff, Send } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../lib/push';
 
+const BUILD_LABEL = new Date(__BUILD_DATE__).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
 const STATE_TEXT: Record<PushState, string> = {
   unsupported: 'Ce navigateur ne gère pas les notifications. Installe l’app sur l’écran d’accueil puis rouvre-la.',
   denied: 'Les notifications sont bloquées. Autorise-les dans les réglages du téléphone, rubrique Applications, puis Multi.',
@@ -24,7 +26,9 @@ export default function NotificationsSection() {
       await fn();
       setMsg(ok);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Erreur');
+      // « Failed to fetch » : le service n'a pas pu être joint (réseau, bloqueur, ancienne version)
+      if (e instanceof TypeError) setMsg('Impossible de joindre le service de rappels. Vérifie ta connexion et désactive un éventuel bloqueur de publicités, puis réessaie.');
+      else setMsg(e instanceof Error ? e.message : 'Erreur');
     } finally {
       setState(await pushState());
       setBusy(false);
@@ -54,6 +58,7 @@ export default function NotificationsSection() {
         )}
       </div>
       {msg && <p className="text-3 small notif-msg">{msg}</p>}
+      <p className="text-3 small notif-msg">Version du {BUILD_LABEL}</p>
     </>
   );
 }

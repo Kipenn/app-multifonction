@@ -15,3 +15,11 @@ id = "df9d24c8ad5847edaea5f2648dcf5cc6"
 VAPID_SUBJECT = "https://kipenn.github.io/app-multifonction/"
 VAPID_PUBLIC_KEY = "BNPKuOmzQsfTKjHj4GMYaYWHru1MvVUItxCvAlvNUdvI1__5lbDLHai1tZaukCDn7hVJHSDYv6rOARfWJXglF1I"
 ALLOWED_ORIGINS = "https://kipenn.github.io,http://localhost:5173"
+
+[[durable_objects.bindings]]
+name = "TIMERS"
+class_name = "Timers"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Timers"]

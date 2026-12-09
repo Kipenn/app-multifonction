@@ -3,17 +3,16 @@ import { CalendarCheck, Dumbbell, History, ListChecks, TrendingUp, type LucideIc
 import TodayScreen from './screens/TodayScreen';
 import StatsScreen from './screens/StatsScreen';
 import HabitsScreen from './screens/HabitsScreen';
-import { useStore } from './lib/store';
-import { pushSupported, remindersFor, syncReminders } from './lib/push';
 import WorkoutTab from './screens/workout/WorkoutTab';
 import WorkoutHistory from './screens/workout/WorkoutHistory';
+import ExerciseProgress from './screens/workout/ExerciseProgress';
 import { useWorkout } from './lib/workout/store';
 import { useRestAlarm } from './lib/workout/useRestAlarm';
 import { useQuickActions } from './lib/quick';
 
 type Module = 'habits' | 'muscu';
 type HabitTab = 'today' | 'stats' | 'habits';
-type MuscuTab = 'session' | 'history';
+type MuscuTab = 'session' | 'progress' | 'history';
 
 const HABIT_TABS: { id: HabitTab; label: string; Icon: LucideIcon }[] = [
   { id: 'today', label: 'Aujourd’hui', Icon: CalendarCheck },
@@ -23,6 +22,7 @@ const HABIT_TABS: { id: HabitTab; label: string; Icon: LucideIcon }[] = [
 
 const MUSCU_TABS: { id: MuscuTab; label: string; Icon: LucideIcon }[] = [
   { id: 'session', label: 'Séance', Icon: Dumbbell },
+  { id: 'progress', label: 'Progrès', Icon: TrendingUp },
   { id: 'history', label: 'Historique', Icon: History },
 ];
 
@@ -37,6 +37,22 @@ export default function App() {
   const [toast, closeToast] = useQuickActions();
 
   useEffect(() => localStorage.setItem(MODULE_KEY, module), [module]);
+
+  // Clic sur une notification : rappel ou bilan -> Aujourd'hui, fin de repos -> Muscu
+  useEffect(() => {
+    const go = (view: unknown) => {
+      if (view === 'muscu') { setModule('muscu'); setMuscuTab('session'); }
+      else if (view === 'today') { setModule('habits'); setHabitTab('today'); }
+    };
+    const params = new URLSearchParams(location.search);
+    if (params.has('open')) {
+      go(params.get('open'));
+      history.replaceState(null, '', location.pathname);
+    }
+    const onMessage = (e: MessageEvent) => e.data?.type === 'open' && go(e.data.view);
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, []);
 
   return (
     <div className="app">
@@ -58,6 +74,7 @@ export default function App() {
         {module === 'muscu' && (
           <>
             {muscuTab === 'session' && <WorkoutTab />}
+            {muscuTab === 'progress' && <ExerciseProgress />}
             {muscuTab === 'history' && <WorkoutHistory />}
           </>
         )}

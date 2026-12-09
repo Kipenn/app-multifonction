@@ -15,7 +15,13 @@
    `gh api -X POST repos/Kipenn/app-multifonction/pages -f build_type=workflow`
 4. Attendre le déploiement, puis ouvrir https://kipenn.github.io/app-multifonction/ sur le téléphone et l'ajouter à l'écran d'accueil.
 
+## Fait le 9 décembre 2026
+- Ajout rapide : raccourci sur l'icône (appui long) et bouton « +pas » dans les notifications.
+- Muscu : notification système à la fin du repos et des séries chronométrées, même téléphone verrouillé
+  (Durable Object `Timers` du service multi-push, alarme à la seconde).
+- Bilan du jour : notification à heure fixe (21 h par défaut) qui liste les habitudes pas encore remplies.
+- Muscu : onglet Progrès, courbe par exercice (1RM estimé, charge max, volume ; reps ou durée selon l'exercice) et records.
+- Muscu : bibliothèque d'exercices courants, avec la bonne mesure (gainage -> minuteur).
+
 ## Plus tard
-- Rappel quotidien par notification (nécessite un petit service d'envoi de notifications).
-- Muscu : notification système en fin de repos quand le téléphone est verrouillé (aujourd'hui le bip ne sonne que si l'appli est ouverte).
-- Muscu : courbes de progression par exercice (charge max, volume).
+- Vrai widget 2×2 sur l'écran d'accueil : nécessite d'emballer l'app avec Capacitor (Android Studio).

@@ -3,15 +3,21 @@
  * - POST /sync   : enregistre l'abonnement push d'un appareil et ses rappels
  * - POST /test   : envoie une notification de test à cet appareil
  * - POST /unsync : supprime l'appareil
+ * - POST /timers : remplace les minuteurs ponctuels de l'appareil (fin de repos Muscu…)
  * - cron (chaque minute) : envoie les rappels dont l'heure locale correspond
+ *
+ * Les minuteurs ont besoin d'une précision à la seconde : un Durable Object par
+ * appareil garde la liste et se réveille avec une alarme à l'heure exacte.
  *
  * Les rappels sont génériques (titre, texte, heure, jours) : les habitudes
  * s'en servent aujourd'hui, un futur module Tâches pourra faire de même.
  */
+import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload, type PushSubscription, type VapidKeys } from '@block65/webcrypto-web-push';
 
 interface Env {
   STORE: KVNamespace;
+  TIMERS: DurableObjectNamespace<Timers>;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_KEY: string;
   VAPID_SUBJECT: string;
@@ -39,6 +45,18 @@ interface Device {
 
 type Devices = Record<string, Device>;
 
+/** Notification ponctuelle à une date précise (horodatage en ms) */
+export interface Timer {
+  at: number;
+  title: string;
+  body?: string;
+  tag: string;
+}
+
+const MAX_TIMERS = 10;
+/** Un minuteur ne peut pas viser plus loin que 6 h */
+const MAX_AHEAD = 6 * 3600 * 1000;
+
 const KEY = 'devices';
 const MAX_DEVICES = 20;
 const MAX_REMINDERS = 100;
@@ -55,7 +73,7 @@ export default {
     if (!allowed.includes(origin)) return new Response('Origine refusée', { status: 403 });
 
     const url = new URL(req.url);
-    let body: { deviceId?: string; subscription?: PushSubscription; tz?: string; reminders?: Reminder[] };
+    let body: { deviceId?: string; subscription?: PushSubscription; tz?: string; reminders?: Reminder[]; timers?: Timer[] };
     try {
       body = await req.json();
     } catch {
@@ -79,9 +97,19 @@ export default {
     }
 
     if (url.pathname === '/unsync') {
+      if (devices[id]) await env.TIMERS.get(env.TIMERS.idFromName(id)).replace(devices[id].sub, []);
       delete devices[id];
       await env.STORE.put(KEY, JSON.stringify(devices));
       return json({ ok: true }, 200, cors);
+    }
+
+    if (url.pathname === '/timers') {
+      const d = devices[id];
+      if (!d) return json({ error: 'appareil inconnu' }, 404, cors);
+      const now = Date.now();
+      const timers = (body.timers ?? []).filter((t) => validTimer(t, now)).slice(0, MAX_TIMERS);
+      await env.TIMERS.get(env.TIMERS.idFromName(id)).replace(d.sub, timers);
+      return json({ ok: true, timers: timers.length }, 200, cors);
     }
 
     if (url.pathname === '/test') {
@@ -115,9 +143,33 @@ export default {
   },
 };
 
-async function send(env: Env, sub: PushSubscription, data: Record<string, string>): Promise<number> {
+/** Minuteurs ponctuels d'un appareil : liste triée, alarme sur le prochain */
+export class Timers extends DurableObject<Env> {
+  async replace(sub: PushSubscription, timers: Timer[]): Promise<void> {
+    const list = [...timers].sort((a, b) => a.at - b.at);
+    await this.ctx.storage.put({ sub, timers: list });
+    if (list.length) await this.ctx.storage.setAlarm(list[0].at);
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  async alarm(): Promise<void> {
+    const sub = await this.ctx.storage.get<PushSubscription>('sub');
+    const list = (await this.ctx.storage.get<Timer[]>('timers')) ?? [];
+    const now = Date.now();
+    const due = list.filter((t) => t.at <= now + 500);
+    const rest = list.filter((t) => t.at > now + 500);
+    if (sub) {
+      // Une notification de repos arrivée trop tard n'a plus de sens : 60 s de validité
+      for (const t of due) await send(this.env, sub, { title: t.title, body: t.body ?? '', tag: t.tag, url: './', kind: 'timer' }, 60).catch(() => 0);
+    }
+    await this.ctx.storage.put('timers', rest);
+    if (rest.length) await this.ctx.storage.setAlarm(rest[0].at);
+  }
+}
+
+async function send(env: Env, sub: PushSubscription, data: Record<string, string>, ttl = 3600): Promise<number> {
   const vapid: VapidKeys = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
-  const payload = await buildPushPayload({ data, options: { ttl: 3600, urgency: 'high' } }, sub, vapid);
+  const payload = await buildPushPayload({ data, options: { ttl, urgency: 'high' } }, sub, vapid);
   const res = await fetch(sub.endpoint, payload);
   return res.status;
 }
@@ -146,6 +198,15 @@ function validReminder(r: Reminder): boolean {
     (r.body === undefined || (typeof r.body === 'string' && r.body.length <= 240)) &&
     typeof r.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) &&
     Array.isArray(r.days) && r.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+  );
+}
+
+function validTimer(t: Timer, now: number): boolean {
+  return (
+    Number.isFinite(t?.at) && t.at > now - 5000 && t.at < now + MAX_AHEAD &&
+    typeof t.title === 'string' && t.title.length <= 120 &&
+    (t.body === undefined || (typeof t.body === 'string' && t.body.length <= 240)) &&
+    typeof t.tag === 'string' && t.tag.length <= 64
   );
 }
 

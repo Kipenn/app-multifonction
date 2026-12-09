@@ -5,11 +5,13 @@
  *   le stockage de l'app. On partage donc une petite base IndexedDB :
  *     snapshot : état du jour des habitudes quantitatives, pour afficher le total dans la notification
  *     queue    : ajouts faits depuis une notification, appliqués par l'app à sa prochaine ouverture
+ * Le même instantané sert au bilan du jour : la notification liste les habitudes pas encore remplies.
  */
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { todayKey } from './dates';
 import { n } from './format';
+import { getEntry, goalMet, isAvoid, periodProgress } from './stats';
 import type { Habit } from './types';
 
 const DB = 'multi-quick';
@@ -19,6 +21,8 @@ export interface QuickItem { habitId: string; date: string; amount: number }
 export interface Snapshot {
   date: string;
   habits: Record<string, { step: number; unit: string; target: number; value: number }>;
+  /** Bilan : habitudes du jour encore à remplir, et toutes (si l'instantané date d'un autre jour) */
+  review: { pending: string[]; all: string[] };
 }
 
 function open(): Promise<IDBDatabase> {
@@ -62,7 +66,12 @@ async function takeQueue(): Promise<QuickItem[]> {
 
 function snapshotOf(habits: Habit[], entries: ReturnType<typeof useStore.getState>['entries']): Snapshot {
   const date = todayKey();
-  const out: Snapshot = { date, habits: {} };
+  const out: Snapshot = { date, habits: {}, review: { pending: [], all: [] } };
+  for (const h of habits) {
+    if (h.archived || h.createdAt > date) continue;
+    out.review.all.push(h.name);
+    if (needsInput(h, entries, date)) out.review.pending.push(h.name);
+  }
   for (const h of habits) {
     if (h.archived || h.kind !== 'count' || h.target === 0) continue;
     const e = entries[h.id]?.[date];
@@ -74,6 +83,12 @@ function snapshotOf(habits: Habit[], entries: ReturnType<typeof useStore.getStat
     };
   }
   return out;
+}
+
+/** Rien saisi aujourd'hui et objectif de la période pas encore atteint (à éviter : pas encore confirmé) */
+function needsInput(h: Habit, entries: ReturnType<typeof useStore.getState>['entries'], date: string): boolean {
+  if (getEntry(entries, h.id, date)) return false;
+  return isAvoid(h) || !goalMet(h, periodProgress(h, entries, date));
 }
 
 async function drain() {

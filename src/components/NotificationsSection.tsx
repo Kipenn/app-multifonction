@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, BellOff, Send } from 'lucide-react';
+import { Bell, BellOff, ClipboardCheck, Send } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../lib/push';
 
@@ -16,6 +16,8 @@ export default function NotificationsSection() {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const review = useStore((s) => s.review);
+  const setReview = useStore((s) => s.setReview);
 
   useEffect(() => { pushState().then(setState); }, []);
 
@@ -42,7 +44,7 @@ export default function NotificationsSection() {
       <p className="text-2 small data-note">{STATE_TEXT[state]}</p>
       <div className="preset-row">
         {state === 'off' && (
-          <button className="chip" disabled={busy} onClick={() => run(() => enablePush(useStore.getState().habits), 'Notifications activées')}>
+          <button className="chip" disabled={busy} onClick={() => run(enablePush, 'Notifications activées')}>
             <Bell size={16} strokeWidth={1.5} /> Activer
           </button>
         )}
@@ -58,6 +60,26 @@ export default function NotificationsSection() {
         )}
       </div>
       {msg && <p className="text-3 small notif-msg">{msg}</p>}
+
+      {state !== 'unsupported' && (
+        <div className="field review-field">
+          <span>Bilan du jour</span>
+          <div className="goal-row">
+            <button className={`chip ${review.enabled ? 'chip-sel' : ''}`} onClick={() => setReview({ enabled: !review.enabled })} aria-pressed={review.enabled}>
+              <ClipboardCheck size={16} strokeWidth={1.5} /> {review.enabled ? 'Activé' : 'Aucun'}
+            </button>
+            {review.enabled && (
+              <input type="time" aria-label="Heure du bilan" value={review.time} onChange={(e) => e.target.value && setReview({ time: e.target.value })} />
+            )}
+          </div>
+          <p className="text-3 small">
+            {review.enabled
+              ? `Chaque jour à ${review.time.replace(':', ' h ')}, une notification liste les habitudes pas encore remplies et ouvre Aujourd’hui.`
+              : 'Une notification chaque jour pour remplir tes habitudes.'}
+            {review.enabled && state !== 'on' && ' Active d’abord les notifications.'}
+          </p>
+        </div>
+      )}
       <p className="text-3 small notif-msg">Version du {BUILD_LABEL}</p>
     </>
   );

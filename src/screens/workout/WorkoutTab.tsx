@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Play, Plus } from 'lucide-react';
 import { useWorkout } from '../../lib/workout/store';
 import { cloneExercises, doneSets, volume } from '../../lib/workout/ops';
 import { duration, kg } from '../../lib/workout/format';
 import ActiveSession, { type Finished } from './ActiveSession';
 import TemplateEditor from './TemplateEditor';
+import { pushState } from '../../lib/push';
 
 const shortDate = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
@@ -17,6 +18,8 @@ export default function WorkoutTab() {
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const [finished, setFinished] = useState<Finished | null>(null);
   const [templateUpdated, setTemplateUpdated] = useState(false);
+  const [notifOff, setNotifOff] = useState(false);
+  useEffect(() => { pushState().then((st) => setNotifOff(st === 'off' || st === 'denied')); }, []);
 
   if (editing !== undefined) return <TemplateEditor id={editing} onClose={() => setEditing(undefined)} />;
   if (active) return <ActiveSession onFinished={(f) => { setFinished(f); setTemplateUpdated(false); }} />;
@@ -59,6 +62,12 @@ export default function WorkoutTab() {
       </div>
 
       <button className="btn free-session" onClick={() => startSession()}>Démarrer une séance libre</button>
+
+      {notifOff && (
+        <p className="text-3 small notif-hint">
+          Pour être prévenu de la fin du repos téléphone verrouillé, active les notifications dans Habitudes, onglet Habitudes.
+        </p>
+      )}
 
       {finished && (
         <div className="sheet-backdrop" onClick={() => setFinished(null)}>

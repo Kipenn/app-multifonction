@@ -34,3 +34,10 @@ export interface Entry {
 
 /** entries[habitId][dateKey] */
 export type Entries = Record<string, Record<string, Entry>>;
+
+/** Bilan quotidien : une notification à heure fixe pour remplir les habitudes du jour */
+export interface ReviewSetting {
+  enabled: boolean;
+  /** Heure locale HH:MM */
+  time: string;
+}

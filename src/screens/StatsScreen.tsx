@@ -9,6 +9,7 @@ import {
 import { goalLabel, n, pct } from '../lib/format';
 import type { Entries, Habit } from '../lib/types';
 import { HabitIcon } from '../lib/icons';
+import { C, axisTick, tooltipStyle } from '../lib/chart';
 
 const RANGES = [
   { label: '7 j', days: 7 },
@@ -119,10 +120,6 @@ export default function StatsScreen() {
   );
 }
 
-/** Couleurs de graphique, reprises de la palette (styles.css). */
-const C = { accent: '#d6a04a', mid: '#4a453e', raised: '#262421', grid: 'rgba(239,233,222,.06)', text2: '#aaa398', text3: '#8a847a' };
-const axisTick = { fill: C.text3, fontSize: 12 };
-const tooltipStyle = { background: '#262421', border: '1px solid rgba(239,233,222,.08)', borderRadius: 8, fontSize: 13, color: '#efe9de' };
 
 function HabitStats({ habit, entries, days }: { habit: Habit; entries: Entries; days: number }) {
   const unit = habit.period === 'day' ? 'j' : habit.period === 'week' ? 'sem' : 'mois';

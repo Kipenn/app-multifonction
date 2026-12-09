@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Entries, Entry, Habit } from './types';
+import type { Entries, Entry, Habit, ReviewSetting } from './types';
 import { todayKey } from './dates';
 import { HABIT_COLORS, LEGACY_COLORS, LEGACY_EMOJI } from './icons';
 import { uid } from './uid';
@@ -8,6 +8,8 @@ import { uid } from './uid';
 interface State {
   habits: Habit[];
   entries: Entries;
+  review: ReviewSetting;
+  setReview: (patch: Partial<ReviewSetting>) => void;
   addHabit: (h: Omit<Habit, 'id' | 'createdAt' | 'archived'>) => void;
   updateHabit: (id: string, patch: Partial<Habit>) => void;
   deleteHabit: (id: string) => void;
@@ -19,6 +21,8 @@ interface State {
   reset: () => void;
 }
 
+export const DEFAULT_REVIEW: ReviewSetting = { enabled: true, time: '21:00' };
+
 /** Un seul raccourci à la fois : en activer un retire les autres */
 function soleShortcut(habits: Habit[], on: boolean | undefined): Habit[] {
   return on ? habits.map((h) => (h.shortcut ? { ...h, shortcut: false } : h)) : habits;
@@ -29,6 +33,8 @@ export const useStore = create<State>()(
     (set) => ({
       habits: [],
       entries: {},
+      review: DEFAULT_REVIEW,
+      setReview: (patch) => set((s) => ({ review: { ...s.review, ...patch } })),
       addHabit: (h) =>
         set((s) => ({
           habits: [...soleShortcut(s.habits, h.shortcut), { ...h, id: uid(), createdAt: todayKey(), archived: false }],

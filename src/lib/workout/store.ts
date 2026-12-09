@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { uid } from '../uid';
 import { cloneExercises, restsAfter } from './ops';
+import { LIBRARY_NAMES } from './library';
 import type { RestTimer, Session, Template, WExercise, WSet } from './types';
 
 interface State {
@@ -111,12 +112,14 @@ export const useWorkout = create<State>()(
         const w = get().work;
         if (!w) return;
         const held = early ? Math.max(1, Math.round(w.durationSec - (w.endsAt - Date.now()) / 1000)) : w.durationSec;
+        // Le repos part de la fin réelle du minuteur, même si l'app était en veille à ce moment-là
+        const from = early ? Date.now() : w.endsAt;
         set((s) => {
           if (!s.active) return { work: null };
           let rest: RestTimer | null = s.rest;
           const exercises = s.active.exercises.map((e) => {
             if (e.id !== w.exerciseId) return e;
-            if (restsAfter(e, w.setId)) rest = { exerciseId: e.id, setId: w.setId, endsAt: Date.now() + e.restSec * 1000, durationSec: e.restSec };
+            if (restsAfter(e, w.setId)) rest = { exerciseId: e.id, setId: w.setId, endsAt: from + e.restSec * 1000, durationSec: e.restSec };
             return { ...e, sets: e.sets.map((x) => (x.id === w.setId ? { ...x, sec: held, done: true } : x)) };
           });
           return { active: { ...s.active, exercises }, work: null, rest };
@@ -165,12 +168,13 @@ export function lastByName(history: Session[]): Map<string, WExercise> {
   return map;
 }
 
-/** Tous les noms d'exercices déjà utilisés, pour l'autocomplétion */
+/** Noms d'exercices déjà utilisés et ceux de la bibliothèque, pour l'autocomplétion */
 export function knownNames(templates: Template[], history: Session[]): string[] {
   const seen = new Map<string, string>();
-  for (const e of [...templates.flatMap((t) => t.exercises), ...history.flatMap((s) => s.exercises)]) {
-    const key = e.name.trim().toLowerCase();
-    if (key && !seen.has(key)) seen.set(key, e.name.trim());
+  const names = [...templates.flatMap((t) => t.exercises), ...history.flatMap((s) => s.exercises)].map((e) => e.name);
+  for (const name of [...names, ...LIBRARY_NAMES]) {
+    const key = name.trim().toLowerCase();
+    if (key && !seen.has(key)) seen.set(key, name.trim());
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr'));
 }

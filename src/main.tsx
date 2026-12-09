@@ -5,6 +5,7 @@ import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import App from './App';
 import { startReminderSync } from './lib/push';
+import { startRestPush } from './lib/workout/restPush';
 import './styles.css';
 
 registerSW({
@@ -22,6 +23,7 @@ registerSW({
 });
 
 startReminderSync();
+startRestPush();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

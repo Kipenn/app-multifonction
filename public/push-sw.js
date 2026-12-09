@@ -3,6 +3,8 @@
 // sans ouvrir l'app : l'ajout est mis en file dans IndexedDB (voir src/lib/quick.ts).
 
 const QUICK_DB = 'multi-quick';
+/** Rappel du bilan quotidien (src/lib/push.ts, REVIEW_ID) */
+const REVIEW_TAG = 'daily-review';
 const QUICK_STORE = 'kv';
 
 function quickDb() {
@@ -21,9 +23,8 @@ function todayKey() {
 
 const fr = (v) => v.toLocaleString('fr-FR');
 
-/** État du jour d'une habitude d'après le dernier instantané laissé par l'app */
-async function quickHabit(id) {
-  if (!id) return null;
+/** Dernier instantané laissé par l'app (voir src/lib/quick.ts) */
+async function readSnapshot() {
   try {
     const db = await quickDb();
     const snap = await new Promise((resolve, reject) => {
@@ -32,12 +33,41 @@ async function quickHabit(id) {
       req.onerror = () => reject(req.error);
     });
     db.close();
-    const h = snap && snap.habits && snap.habits[id];
-    if (!h) return null;
-    return { ...h, value: snap.date === todayKey() ? h.value : 0 };
+    return snap || null;
   } catch (e) {
     return null;
   }
+}
+
+/** Bilan du jour : liste les habitudes pas encore remplies */
+async function showReview(data) {
+  const snap = await readSnapshot();
+  const r = snap && snap.review;
+  // Instantané d'un autre jour : rien n'a été rempli aujourd'hui
+  const pending = r ? (snap.date === todayKey() ? r.pending : r.all) : null;
+  let body = data.body || 'Remplis tes habitudes du jour';
+  if (pending && pending.length === 0) body = 'Tout est rempli pour aujourd’hui, bravo';
+  else if (pending) {
+    const names = pending.slice(0, 4).join(', ') + (pending.length > 4 ? '…' : '');
+    body = `${pending.length} à remplir : ${names}`;
+  }
+  return self.registration.showNotification(data.title || 'Bilan du jour', {
+    body,
+    icon: 'icon-192.png',
+    badge: 'badge-96.png',
+    tag: REVIEW_TAG,
+    renotify: true,
+    data: { view: 'today' },
+  });
+}
+
+/** État du jour d'une habitude quantitative */
+async function quickHabit(id) {
+  if (!id) return null;
+  const snap = await readSnapshot();
+  const h = snap && snap.habits && snap.habits[id];
+  if (!h) return null;
+  return { ...h, value: snap.date === todayKey() ? h.value : 0 };
 }
 
 /** Ajoute à la file et met à jour l'instantané, en une transaction */
@@ -90,8 +120,31 @@ async function showReminder(data, h, silent) {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: event.data && event.data.text() }; }
+  if (data.kind === 'timer') {
+    event.waitUntil(showTimer(data));
+    return;
+  }
+  if (data.tag === REVIEW_TAG) {
+    event.waitUntil(showReview(data));
+    return;
+  }
   event.waitUntil(quickHabit(data.tag).then((h) => showReminder(data, h, false)));
 });
+
+/** Fin de repos Muscu : si l'app est à l'écran, elle sonne déjà, pas de notification en double */
+async function showTimer(data) {
+  const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (list.some((c) => c.visibilityState === 'visible')) return;
+  return self.registration.showNotification(data.title || 'Repos terminé', {
+    body: data.body || '',
+    icon: 'icon-192.png',
+    badge: 'badge-96.png',
+    tag: data.tag || 'workout-timer',
+    renotify: true,
+    vibrate: [200, 100, 200, 100, 400],
+    data: { view: 'muscu' },
+  });
+}
 
 self.addEventListener('notificationclick', (event) => {
   const n = event.notification;
@@ -111,10 +164,17 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
+  // Rappel d'habitude ou bilan : écran Aujourd'hui ; fin de repos : Muscu
+  const view = d.view || 'today';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ('focus' in c) return c.focus();
-      return self.clients.openWindow(d.url || './');
+      for (const c of list) {
+        if ('focus' in c) {
+          c.postMessage({ type: 'open', view });
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(`./?open=${view}`);
     }),
   );
 });

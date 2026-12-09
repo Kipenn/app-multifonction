@@ -1,4 +1,4 @@
-import type { Habit } from './types';
+import type { Habit, ReviewSetting } from './types';
 import { useStore } from './store';
 import { goalLabel } from './format';
 
@@ -14,7 +14,7 @@ export function pushSupported(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
-function deviceId(): string {
+export function deviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -29,7 +29,7 @@ function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
-async function currentSubscription(): Promise<PushSubscription | null> {
+export async function currentSubscription(): Promise<PushSubscription | null> {
   const reg = await navigator.serviceWorker.ready;
   return reg.pushManager.getSubscription();
 }
@@ -40,7 +40,7 @@ export async function pushState(): Promise<PushState> {
   return (await currentSubscription()) ? 'on' : 'off';
 }
 
-async function post(path: string, body: unknown) {
+export async function post(path: string, body: unknown) {
   const res = await fetch(PUSH_URL + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -50,37 +50,49 @@ async function post(path: string, body: unknown) {
   return res.json();
 }
 
-/** Rappels envoyés au service : un par habitude qui en a un. */
-export function remindersFor(habits: Habit[]) {
-  return habits
+/** Identifiant du rappel de bilan quotidien (repris par public/push-sw.js) */
+export const REVIEW_ID = 'daily-review';
+
+/** Rappels envoyés au service : un par habitude qui en a un, plus le bilan du jour. */
+export function remindersFor(habits: Habit[], review?: ReviewSetting) {
+  const list = habits
     .filter((h) => !h.archived && h.reminder)
     .map((h) => ({ id: h.id, title: h.name, body: goalLabel(h), time: h.reminder!.time, days: h.reminder!.days, url: './' }));
+  if (review?.enabled && habits.some((h) => !h.archived)) {
+    list.push({ id: REVIEW_ID, title: 'Bilan du jour', body: 'Remplis tes habitudes du jour', time: review.time, days: [], url: './' });
+  }
+  return list;
 }
 
-export async function enablePush(habits: Habit[]): Promise<void> {
+const currentReminders = () => {
+  const s = useStore.getState();
+  return remindersFor(s.habits, s.review);
+};
+
+export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Notifications refusées');
   const reg = await navigator.serviceWorker.ready;
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }));
-  await syncReminders(habits, sub);
+  await syncReminders(sub);
 }
 
-export async function syncReminders(habits: Habit[], sub?: PushSubscription | null): Promise<void> {
+export async function syncReminders(sub?: PushSubscription | null): Promise<void> {
   const s = sub ?? (await currentSubscription());
   if (!s) return;
   await post('/sync', {
     deviceId: deviceId(),
     subscription: s.toJSON(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    reminders: remindersFor(habits),
+    reminders: currentReminders(),
   });
 }
 
 export async function testPush(): Promise<void> {
   // Ré-enregistre d'abord l'appareil : le service peut ne pas le connaître encore
-  await syncReminders(useStore.getState().habits);
+  await syncReminders();
   await post('/test', { deviceId: deviceId() });
 }
 
@@ -93,11 +105,11 @@ export function startReminderSync(): void {
   let last = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const schedule = (force = false) => {
-    const key = JSON.stringify(remindersFor(useStore.getState().habits));
+    const key = JSON.stringify(currentReminders());
     if (!force && key === last) return;
     last = key;
     clearTimeout(timer);
-    timer = setTimeout(() => syncReminders(useStore.getState().habits).catch(() => { last = ''; }), 1000);
+    timer = setTimeout(() => syncReminders().catch(() => { last = ''; }), 1000);
   };
   schedule(true);
   useStore.subscribe(() => schedule());

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Dumbbell, History, ListChecks, TrendingUp, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Dumbbell, History, ListChecks, ListTodo, TrendingUp, type LucideIcon } from 'lucide-react';
 import TodayScreen from './screens/TodayScreen';
 import StatsScreen from './screens/StatsScreen';
 import HabitsScreen from './screens/HabitsScreen';
@@ -9,8 +9,12 @@ import ExerciseProgress from './screens/workout/ExerciseProgress';
 import { useWorkout } from './lib/workout/store';
 import { useRestAlarm } from './lib/workout/useRestAlarm';
 import { useQuickActions } from './lib/quick';
+import TasksScreen, { type TasksView } from './screens/tasks/TasksScreen';
+import { useTasks } from './lib/tasks/store';
+import { tasksForDay, isDoneOn } from './lib/tasks/logic';
+import { todayKey } from './lib/dates';
 
-type Module = 'habits' | 'muscu';
+type Module = 'habits' | 'muscu' | 'tasks';
 type HabitTab = 'today' | 'stats' | 'habits';
 type MuscuTab = 'session' | 'progress' | 'history';
 
@@ -26,12 +30,24 @@ const MUSCU_TABS: { id: MuscuTab; label: string; Icon: LucideIcon }[] = [
   { id: 'history', label: 'Historique', Icon: History },
 ];
 
+const TASK_TABS: { id: TasksView; label: string; Icon: LucideIcon }[] = [
+  { id: 'today', label: 'Aujourd’hui', Icon: CalendarDays },
+  { id: 'all', label: 'Toutes', Icon: ListTodo },
+];
+
 const MODULE_KEY = 'multi-module';
+const readModule = (): Module => {
+  const m = localStorage.getItem(MODULE_KEY);
+  return m === 'muscu' || m === 'tasks' ? m : 'habits';
+};
 
 export default function App() {
-  const [module, setModule] = useState<Module>(() => (localStorage.getItem(MODULE_KEY) === 'muscu' ? 'muscu' : 'habits'));
+  const [module, setModule] = useState<Module>(readModule);
   const [habitTab, setHabitTab] = useState<HabitTab>('today');
   const [muscuTab, setMuscuTab] = useState<MuscuTab>('session');
+  const [tasksTab, setTasksTab] = useState<TasksView>('today');
+  // Pastille sur l'onglet Tâches : nombre de tâches du jour restantes
+  const tasksLeft = useTasks((s) => tasksForDay(s.tasks, todayKey()).filter((t) => !isDoneOn(t, todayKey())).length);
   const inSession = useWorkout((s) => s.active !== null);
   useRestAlarm();
   const [toast, closeToast] = useQuickActions();
@@ -43,6 +59,7 @@ export default function App() {
     const go = (view: unknown) => {
       if (view === 'muscu') { setModule('muscu'); setMuscuTab('session'); }
       else if (view === 'today') { setModule('habits'); setHabitTab('today'); }
+      else if (view === 'tasks') { setModule('tasks'); setTasksTab('today'); }
     };
     const params = new URLSearchParams(location.search);
     if (params.has('open')) {
@@ -62,11 +79,14 @@ export default function App() {
           <button role="tab" aria-selected={module === 'muscu'} className={module === 'muscu' ? 'sel' : ''} onClick={() => setModule('muscu')}>
             Muscu{inSession && module !== 'muscu' && <span className="live-dot" aria-label="séance en cours" />}
           </button>
+          <button role="tab" aria-selected={module === 'tasks'} className={module === 'tasks' ? 'sel' : ''} onClick={() => setModule('tasks')}>
+            Tâches{tasksLeft > 0 && module !== 'tasks' && <span className="count-badge num" aria-label={`${tasksLeft} à faire aujourd’hui`}>{tasksLeft}</span>}
+          </button>
         </div>
 
         {module === 'habits' && (
           <>
-            {habitTab === 'today' && <TodayScreen onGoHabits={() => setHabitTab('habits')} />}
+            {habitTab === 'today' && <TodayScreen onGoHabits={() => setHabitTab('habits')} onGoTasks={() => { setModule('tasks'); setTasksTab('today'); }} />}
             {habitTab === 'stats' && <StatsScreen />}
             {habitTab === 'habits' && <HabitsScreen />}
           </>
@@ -78,11 +98,19 @@ export default function App() {
             {muscuTab === 'history' && <WorkoutHistory />}
           </>
         )}
+        {module === 'tasks' && <TasksScreen view={tasksTab} />}
       </main>
       <nav className="tabbar">
         {module === 'habits'
           ? HABIT_TABS.map(({ id, label, Icon }) => (
               <button key={id} className={`tab ${habitTab === id ? 'active' : ''}`} onClick={() => setHabitTab(id)}>
+                <Icon size={18} strokeWidth={1.5} aria-hidden />
+                <span>{label}</span>
+              </button>
+            ))
+          : module === 'tasks'
+          ? TASK_TABS.map(({ id, label, Icon }) => (
+              <button key={id} className={`tab ${tasksTab === id ? 'active' : ''}`} onClick={() => setTasksTab(id)}>
                 <Icon size={18} strokeWidth={1.5} aria-hidden />
                 <span>{label}</span>
               </button>

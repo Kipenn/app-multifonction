@@ -108,7 +108,8 @@ async function showReminder(data, h, silent) {
     tag: data.tag,
     renotify: !silent && Boolean(data.tag),
     silent: Boolean(silent),
-    data: { url: data.url || './', title: data.title, body: data.body, tag: data.tag },
+    // Rappel de tâche -> module Tâches, rappel d'habitude -> Aujourd'hui
+    data: { url: data.url || './', title: data.title, body: data.body, tag: data.tag, view: String(data.tag || '').startsWith('task-') ? 'tasks' : 'today' },
   };
   if (h) {
     options.body = [data.body, progressText(h)].filter(Boolean).join(' · ');

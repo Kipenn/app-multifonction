@@ -3,6 +3,7 @@ import { Bell, ChevronDown, ChevronUp, Download, Plus, Upload, Zap } from 'lucid
 import NotificationsSection from '../components/NotificationsSection';
 import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
+import { useTasks } from '../lib/tasks/store';
 import { goalLabel, n } from '../lib/format';
 import type { Habit, HabitKind, Period } from '../lib/types';
 import Stepper from '../components/Stepper';
@@ -313,7 +314,8 @@ function DataSection() {
 
   const exportData = () => {
     const { habits, entries } = useStore.getState();
-    const blob = new Blob([JSON.stringify({ version: 1, habits, entries }, null, 2)], { type: 'application/json' });
+    const { tasks, lists } = useTasks.getState();
+    const blob = new Blob([JSON.stringify({ version: 2, habits, entries, tasks, lists }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `habitudes-${new Date().toISOString().slice(0, 10)}.json`;
@@ -325,7 +327,11 @@ function DataSection() {
     try {
       const data = JSON.parse(await f.text());
       if (!Array.isArray(data.habits) || typeof data.entries !== 'object') throw new Error();
-      if (confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')) importData(data);
+      if (confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')) {
+        importData(data);
+        // Sauvegardes récentes : tâches et listes aussi
+        if (Array.isArray(data.tasks) && Array.isArray(data.lists)) useTasks.getState().importTasks(data);
+      }
     } catch {
       alert('Fichier de sauvegarde invalide.');
     }

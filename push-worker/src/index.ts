@@ -32,6 +32,8 @@ export interface Reminder {
   time: string;
   /** Jours de la semaine, 0 = lundi … 6 = dimanche. Vide = tous les jours */
   days: number[];
+  /** Rappel unique : date locale AAAA-MM-JJ (les jours sont alors ignorés) */
+  date?: string;
   /** Page à ouvrir au clic */
   url?: string;
 }
@@ -127,9 +129,10 @@ export default {
     const now = new Date();
     let changed = false;
     for (const [id, d] of Object.entries(devices)) {
-      const { hm, dow } = localNow(now, d.tz);
+      const { hm, dow, ymd } = localNow(now, d.tz);
       for (const r of d.reminders) {
-        if (r.time !== hm || (r.days.length > 0 && !r.days.includes(dow))) continue;
+        if (r.time !== hm) continue;
+        if (r.date ? r.date !== ymd : r.days.length > 0 && !r.days.includes(dow)) continue;
         const status = await send(env, d.sub, { title: r.title, body: r.body ?? '', url: r.url ?? './', tag: r.id });
         if (status === 404 || status === 410) {
           // Abonnement expiré ou révoqué
@@ -175,10 +178,12 @@ async function send(env: Env, sub: PushSubscription, data: Record<string, string
 }
 
 function localNow(now: Date, tz: string) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23',
+  }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
   const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(get('weekday'));
-  return { hm: `${get('hour')}:${get('minute')}`, dow };
+  return { hm: `${get('hour')}:${get('minute')}`, dow, ymd: `${get('year')}-${get('month')}-${get('day')}` };
 }
 
 function validTz(tz: unknown): boolean {
@@ -197,7 +202,8 @@ function validReminder(r: Reminder): boolean {
     typeof r.title === 'string' && r.title.length <= 120 &&
     (r.body === undefined || (typeof r.body === 'string' && r.body.length <= 240)) &&
     typeof r.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) &&
-    Array.isArray(r.days) && r.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    Array.isArray(r.days) && r.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) &&
+    (r.date === undefined || (typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)))
   );
 }
 

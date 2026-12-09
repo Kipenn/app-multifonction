@@ -7,13 +7,18 @@ import { goalLabel, n } from '../lib/format';
 import { HabitIcon } from '../lib/icons';
 import type { Habit } from '../lib/types';
 import Stepper from '../components/Stepper';
+import TaskRow from '../components/TaskRow';
+import { useTasks } from '../lib/tasks/store';
+import { tasksForDay } from '../lib/tasks/logic';
 
-export default function TodayScreen({ onGoHabits }: { onGoHabits: () => void }) {
+export default function TodayScreen({ onGoHabits, onGoTasks }: { onGoHabits: () => void; onGoTasks: () => void }) {
   const habits = useStore((s) => s.habits).filter((h) => !h.archived);
   const entries = useStore((s) => s.entries);
   const [date, setDate] = useState(todayKey());
   const today = todayKey();
   const visible = habits.filter((h) => h.createdAt <= date);
+  const allTasks = useTasks((s) => s.tasks);
+  const dayTasks = date === today ? tasksForDay(allTasks, today) : [];
 
   const doneCount = visible.filter((h) => goalMet(h, periodProgress(h, entries, date))).length;
   const ratio = visible.length ? doneCount / visible.length : 0;
@@ -47,6 +52,20 @@ export default function TodayScreen({ onGoHabits }: { onGoHabits: () => void }) 
           <p>Aucune habitude pour l’instant</p>
           <button className="btn primary" onClick={onGoHabits}>Créer ma première habitude</button>
         </div>
+      )}
+
+      {dayTasks.length > 0 && (
+        <section className="today-tasks">
+          <div className="today-tasks-head">
+            <h2 className="section-title">Tâches du jour</h2>
+            <button className="link" onClick={onGoTasks}>Tout voir</button>
+          </div>
+          <div className="list">
+            {dayTasks.slice(0, 5).map((t) => <TaskRow key={t.id} task={t} date={today} compact />)}
+          </div>
+          {dayTasks.length > 5 && <button className="link more-tasks" onClick={onGoTasks}>{dayTasks.length - 5} autre{dayTasks.length > 6 ? 's' : ''}</button>}
+          {visible.length > 0 && <h2 className="section-title">Habitudes</h2>}
+        </section>
       )}
 
       <div className="list">

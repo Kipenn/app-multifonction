@@ -1,6 +1,10 @@
 import type { Habit, ReviewSetting } from './types';
 import { useStore } from './store';
 import { goalLabel } from './format';
+import { useTasks } from './tasks/store';
+import { repeatLabel, subProgress } from './tasks/logic';
+import { todayKey } from './dates';
+import type { Task, TaskList } from './tasks/types';
 
 /** Adresse du service d'envoi (Cloudflare Worker, dossier push-worker/) */
 export const PUSH_URL = 'https://multi-push.kipenn.workers.dev';
@@ -64,9 +68,31 @@ export function remindersFor(habits: Habit[], review?: ReviewSetting) {
   return list;
 }
 
+/** Rappels des tâches : une fois le jour de l'échéance, ou à chaque occurrence d'une tâche répétée */
+export function taskReminders(tasks: Task[], lists: TaskList[]) {
+  const today = todayKey();
+  return tasks
+    .filter((t) => t.remind && t.time && (t.repeat ? true : !t.done && t.due && t.due >= today))
+    .map((t) => {
+      const list = lists.find((l) => l.id === t.listId)?.name;
+      const sp = subProgress(t);
+      const body = [t.repeat ? repeatLabel(t.repeat) : list ? `Liste ${list}` : 'Tâche du jour', sp.total ? `${sp.done}/${sp.total} sous-missions` : ''].filter(Boolean).join(' · ');
+      return {
+        id: `task-${t.id}`.slice(0, 64),
+        title: t.title.slice(0, 120),
+        body,
+        time: t.time!,
+        days: t.repeat ?? [],
+        ...(t.repeat ? {} : { date: t.due }),
+        url: './',
+      };
+    });
+}
+
 const currentReminders = () => {
   const s = useStore.getState();
-  return remindersFor(s.habits, s.review);
+  const t = useTasks.getState();
+  return [...remindersFor(s.habits, s.review), ...taskReminders(t.tasks, t.lists)];
 };
 
 export async function enablePush(): Promise<void> {
@@ -113,6 +139,7 @@ export function startReminderSync(): void {
   };
   schedule(true);
   useStore.subscribe(() => schedule());
+  useTasks.subscribe(() => schedule());
 }
 
 export async function disablePush(): Promise<void> {

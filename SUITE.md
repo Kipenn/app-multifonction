@@ -22,6 +22,8 @@
 - Bilan du jour : notification à heure fixe (21 h par défaut) qui liste les habitudes pas encore remplies.
 - Muscu : onglet Progrès, courbe par exercice (1RM estimé, charge max, volume ; reps ou durée selon l'exercice) et records.
 - Muscu : bibliothèque d'exercices courants, avec la bonne mesure (gainage -> minuteur).
+- Module Tâches : listes, priorité, échéance et rappel, sous-missions, tâches répétées chaque semaine
+  liées à une habitude (cocher la tâche remplit l'habitude), tâches du jour sur l'écran Aujourd'hui.
 
 ## Plus tard
 - Vrai widget 2×2 sur l'écran d'accueil : nécessite d'emballer l'app avec Capacitor (Android Studio).

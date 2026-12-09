@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bell, ChevronDown, ChevronUp, Download, Plus, Upload } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Download, Plus, Upload, Zap } from 'lucide-react';
 import NotificationsSection from '../components/NotificationsSection';
 import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
@@ -58,6 +58,7 @@ export default function HabitsScreen() {
               <div className="habit-name">{h.name}</div>
               <div className="habit-meta">
                 <span>{goalLabel(h)}</span>
+                {h.shortcut && <span><Zap size={12} strokeWidth={1.5} /> Raccourci</span>}
                 {h.reminder && <span className="num"><Bell size={12} strokeWidth={1.5} /> {h.reminder.time.replace(':', ' h ')}</span>}
               </div>
             </div>
@@ -224,6 +225,22 @@ function Editor(props: {
               </div>
             </div>
             <p className="text-3 small">Chaque appui sur + ajoute {n(d.step ?? 1)}{' '}{d.unit || 'fois'}</p>
+          </div>
+        )}
+
+        {d.kind === 'count' && !avoid && (
+          <div className="field">
+            <span>Raccourci</span>
+            <div className="goal-row">
+              <button className={`chip ${d.shortcut ? 'chip-sel' : ''}`} onClick={() => set({ shortcut: !d.shortcut })} aria-pressed={Boolean(d.shortcut)}>
+                <Zap size={16} strokeWidth={1.5} /> {d.shortcut ? 'Sur l’icône' : 'Aucun'}
+              </button>
+            </div>
+            <p className="text-3 small">
+              {d.shortcut
+                ? `Appui long sur l’icône de l’app, puis « Ajout rapide » : +${n(d.step ?? 1)} ${d.unit || 'fois'}`
+                : 'Une seule habitude peut avoir le raccourci de l’icône'}
+            </p>
           </div>
         )}
 

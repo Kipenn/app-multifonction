@@ -20,6 +20,8 @@ export interface Habit {
   unit?: string;
   /** Rappel par notification : heure locale HH:MM et jours (0 = lundi). Jours vides = tous les jours */
   reminder?: { time: string; days: number[] };
+  /** Habitude ajoutée par le raccourci « Ajout rapide » de l'icône (une seule à la fois) */
+  shortcut?: boolean;
   createdAt: string; // clé de date
   archived: boolean;
 }

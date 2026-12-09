@@ -13,10 +13,16 @@ interface State {
   deleteHabit: (id: string) => void;
   moveHabit: (id: string, dir: -1 | 1) => void;
   setEntry: (habitId: string, date: string, entry: Entry | null) => void;
+  /** Ajoute une quantité au jour donné (raccourci, bouton de notification) */
+  addValue: (habitId: string, date: string, amount: number) => void;
   importData: (data: { habits: Habit[]; entries: Entries }) => void;
   reset: () => void;
 }
 
+/** Un seul raccourci à la fois : en activer un retire les autres */
+function soleShortcut(habits: Habit[], on: boolean | undefined): Habit[] {
+  return on ? habits.map((h) => (h.shortcut ? { ...h, shortcut: false } : h)) : habits;
+}
 
 export const useStore = create<State>()(
   persist(
@@ -25,10 +31,10 @@ export const useStore = create<State>()(
       entries: {},
       addHabit: (h) =>
         set((s) => ({
-          habits: [...s.habits, { ...h, id: uid(), createdAt: todayKey(), archived: false }],
+          habits: [...soleShortcut(s.habits, h.shortcut), { ...h, id: uid(), createdAt: todayKey(), archived: false }],
         })),
       updateHabit: (id, patch) =>
-        set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
+        set((s) => ({ habits: soleShortcut(s.habits, patch.shortcut).map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
       deleteHabit: (id) =>
         set((s) => {
           const entries = { ...s.entries };
@@ -48,6 +54,15 @@ export const useStore = create<State>()(
         set((s) => {
           const forHabit = { ...(s.entries[habitId] ?? {}) };
           if (entry) forHabit[date] = entry;
+          else delete forHabit[date];
+          return { entries: { ...s.entries, [habitId]: forHabit } };
+        }),
+      addValue: (habitId, date, amount) =>
+        set((s) => {
+          const prev = s.entries[habitId]?.[date];
+          const value = Math.max(0, (prev?.status === 'done' ? prev.value : 0) + amount);
+          const forHabit = { ...(s.entries[habitId] ?? {}) };
+          if (value > 0) forHabit[date] = { status: 'done', value };
           else delete forHabit[date];
           return { entries: { ...s.entries, [habitId]: forHabit } };
         }),

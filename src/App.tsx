@@ -9,6 +9,7 @@ import WorkoutTab from './screens/workout/WorkoutTab';
 import WorkoutHistory from './screens/workout/WorkoutHistory';
 import { useWorkout } from './lib/workout/store';
 import { useRestAlarm } from './lib/workout/useRestAlarm';
+import { useQuickActions } from './lib/quick';
 
 type Module = 'habits' | 'muscu';
 type HabitTab = 'today' | 'stats' | 'habits';
@@ -33,6 +34,7 @@ export default function App() {
   const [muscuTab, setMuscuTab] = useState<MuscuTab>('session');
   const inSession = useWorkout((s) => s.active !== null);
   useRestAlarm();
+  const [toast, closeToast] = useQuickActions();
 
   useEffect(() => localStorage.setItem(MODULE_KEY, module), [module]);
 
@@ -75,6 +77,7 @@ export default function App() {
               </button>
             ))}
       </nav>
+      {toast && <div className="toast" role="status" onClick={closeToast}>{toast}</div>}
     </div>
   );
 }

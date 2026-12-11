@@ -5,3 +5,4 @@ dist
 
 # Clé de signature de l'app Android : à garder précieusement, jamais dans git
 android-signing/
+_sauvegardes/

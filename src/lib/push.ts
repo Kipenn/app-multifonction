@@ -138,6 +138,10 @@ export function startReminderSync(): void {
     timer = setTimeout(() => syncReminders().catch(() => { last = ''; }), 1000);
   };
   schedule(true);
+  // À chaque retour dans l'app : réenregistre l'appareil au cas où le service l'aurait perdu
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') schedule(true);
+  });
   useStore.subscribe(() => schedule());
   useTasks.subscribe(() => schedule());
 }

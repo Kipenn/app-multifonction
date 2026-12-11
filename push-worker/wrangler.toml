@@ -4,12 +4,9 @@ preview_urls = false
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# Plus de cron : chaque appareil (Durable Object) se réveille avec sa propre alarme
 [triggers]
-crons = ["* * * * *"]
-
-[[kv_namespaces]]
-binding = "STORE"
-id = "df9d24c8ad5847edaea5f2648dcf5cc6"
+crons = []
 
 [vars]
 VAPID_SUBJECT = "https://kipenn.github.io/app-multifonction/"

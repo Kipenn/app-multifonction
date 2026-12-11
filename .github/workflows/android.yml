@@ -60,7 +60,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --stacktrace
           ls app/build/outputs/apk/release/
           if [ -n "$ANDROID_KEYSTORE_FILE" ]; then cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/multi.apk"; fi
 

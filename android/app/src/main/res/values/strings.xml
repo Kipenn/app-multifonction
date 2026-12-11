@@ -4,4 +4,8 @@
     <string name="title_activity_main">Multi</string>
     <string name="package_name">io.github.kipenn.multi</string>
     <string name="custom_url_scheme">io.github.kipenn.multi</string>
+    <string name="widget_quick_label">Clic rapide</string>
+    <string name="widget_quick_desc">Valide une habitude ou une tâche, ou ajoute une quantité, en un appui</string>
+    <string name="widget_new_task_label">Nouvelle tâche</string>
+    <string name="widget_new_task_desc">Ouvre Multi sur une nouvelle tâche</string>
 </resources>

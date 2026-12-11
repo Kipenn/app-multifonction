@@ -8,6 +8,7 @@ import { startReminderSync } from './lib/push';
 import { startRestPush, timersFor } from './lib/workout/restPush';
 import { isNative } from './lib/native/platform';
 import { startNativeNotifications } from './lib/native/notify';
+import { startWidgets } from './lib/native/widgets';
 import './styles.css';
 
 // Dans l'app Android, les fichiers sont dans l'APK : pas de service worker
@@ -26,7 +27,10 @@ if (!isNative) registerSW({
 });
 
 startReminderSync();
-if (isNative) startNativeNotifications(timersFor);
+if (isNative) {
+  startNativeNotifications(timersFor);
+  startWidgets();
+}
 startRestPush();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

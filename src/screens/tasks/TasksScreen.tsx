@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { useTasks } from '../../lib/tasks/store';
 import { todayKey } from '../../lib/dates';
@@ -10,13 +10,18 @@ import TaskEditor, { emptyTask } from './TaskEditor';
 export type TasksView = 'today' | 'all';
 
 /** Module Tâches : « Aujourd'hui » (en retard, du jour, répétitions) ou « Toutes » rangées par liste. */
-export default function TasksScreen({ view }: { view: TasksView }) {
+export default function TasksScreen({ view, openNew, onOpenedNew }: { view: TasksView; openNew?: boolean; onOpenedNew?: () => void }) {
   const tasks = useTasks((s) => s.tasks);
   const lists = useTasks((s) => s.lists);
   const { renameList, deleteList } = useTasks();
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
   const [listFilter, setListFilter] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
+  useEffect(() => {
+    if (!openNew) return;
+    setEditing('new');
+    onOpenedNew?.();
+  }, [openNew, onOpenedNew]);
   const today = todayKey();
   const filter = view === 'all' && lists.some((l) => l.id === listFilter) ? listFilter : null;
 

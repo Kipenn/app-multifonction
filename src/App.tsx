@@ -47,6 +47,8 @@ export default function App() {
   const [habitTab, setHabitTab] = useState<HabitTab>('today');
   const [muscuTab, setMuscuTab] = useState<MuscuTab>('session');
   const [tasksTab, setTasksTab] = useState<TasksView>('today');
+  // Widget « Nouvelle tâche » : ouvre l'éditeur dès que l'écran Tâches est affiché
+  const [newTask, setNewTask] = useState(false);
   // Pastille sur l'onglet Tâches : nombre de tâches du jour restantes
   const tasksLeft = useTasks((s) => tasksForDay(s.tasks, todayKey()).filter((t) => !isDoneOn(t, todayKey())).length);
   const inSession = useWorkout((s) => s.active !== null);
@@ -62,6 +64,7 @@ export default function App() {
       if (view === 'muscu') { setModule('muscu'); setMuscuTab('session'); }
       else if (view === 'today') { setModule('habits'); setHabitTab('today'); }
       else if (view === 'tasks') { setModule('tasks'); setTasksTab('today'); }
+      else if (view === 'new-task') { setModule('tasks'); setTasksTab('today'); setNewTask(true); }
     };
     const params = new URLSearchParams(location.search);
     if (params.has('open')) {
@@ -112,7 +115,7 @@ export default function App() {
             {muscuTab === 'history' && <WorkoutHistory />}
           </>
         )}
-        {module === 'tasks' && <TasksScreen view={tasksTab} />}
+        {module === 'tasks' && <TasksScreen view={tasksTab} openNew={newTask} onOpenedNew={() => setNewTask(false)} />}
       </main>
       <nav className="tabbar">
         {module === 'habits'

@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
+  define: {
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+    // Numéro de version de l'app Android (construction GitHub, voir .github/workflows/android.yml)
+    __APP_VERSION__: JSON.stringify(process.env.VERSION_CODE ?? '0'),
+  },
   base: './',
   plugins: [
     react(),

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Bell, BellOff, ClipboardCheck, Send } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../lib/push';
+import { isNative } from '../lib/native/platform';
+import { APP_VERSION } from '../lib/native/update';
 
 const BUILD_LABEL = new Date(__BUILD_DATE__).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -80,7 +82,7 @@ export default function NotificationsSection() {
           </p>
         </div>
       )}
-      <p className="text-3 small notif-msg">Version du {BUILD_LABEL}</p>
+      <p className="text-3 small notif-msg">{isNative ? `App Android, version ${APP_VERSION} du ${BUILD_LABEL}` : `Version du ${BUILD_LABEL}`}</p>
     </>
   );
 }

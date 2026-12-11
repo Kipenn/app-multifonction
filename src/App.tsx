@@ -13,6 +13,7 @@ import TasksScreen, { type TasksView } from './screens/tasks/TasksScreen';
 import { useTasks } from './lib/tasks/store';
 import { tasksForDay, isDoneOn } from './lib/tasks/logic';
 import { todayKey } from './lib/dates';
+import { APK_URL, useAppUpdate } from './lib/native/update';
 
 type Module = 'habits' | 'muscu' | 'tasks';
 type HabitTab = 'today' | 'stats' | 'habits';
@@ -51,6 +52,7 @@ export default function App() {
   const inSession = useWorkout((s) => s.active !== null);
   useRestAlarm();
   const [toast, closeToast] = useQuickActions();
+  const update = useAppUpdate();
 
   useEffect(() => localStorage.setItem(MODULE_KEY, module), [module]);
 
@@ -68,7 +70,12 @@ export default function App() {
     }
     const onMessage = (e: MessageEvent) => e.data?.type === 'open' && go(e.data.view);
     navigator.serviceWorker?.addEventListener('message', onMessage);
-    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+    const onOpen = (e: Event) => go((e as CustomEvent).detail);
+    window.addEventListener('multi-open', onOpen);
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+      window.removeEventListener('multi-open', onOpen);
+    };
   }, []);
 
   return (
@@ -83,6 +90,13 @@ export default function App() {
             Tâches{tasksLeft > 0 && module !== 'tasks' && <span className="count-badge num" aria-label={`${tasksLeft} à faire aujourd’hui`}>{tasksLeft}</span>}
           </button>
         </div>
+
+        {update && (
+          <a className="update-banner small" href={APK_URL}>
+            <span>Nouvelle version de l’app disponible</span>
+            <strong>Télécharger</strong>
+          </a>
+        )}
 
         {module === 'habits' && (
           <>

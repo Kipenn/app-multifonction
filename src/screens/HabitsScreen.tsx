@@ -4,6 +4,8 @@ import NotificationsSection from '../components/NotificationsSection';
 import { HABIT_COLORS, HabitIcon, ICON_NAMES } from '../lib/icons';
 import { useStore } from '../lib/store';
 import { useTasks } from '../lib/tasks/store';
+import { useWorkout } from '../lib/workout/store';
+import { isNative } from '../lib/native/platform';
 import { goalLabel, n } from '../lib/format';
 import type { Habit, HabitKind, Period } from '../lib/types';
 import Stepper from '../components/Stepper';
@@ -312,13 +314,27 @@ function DataSection() {
   const fileRef = useRef<HTMLInputElement>(null);
   const importData = useStore((s) => s.importData);
 
-  const exportData = () => {
+  const exportData = async () => {
     const { habits, entries } = useStore.getState();
     const { tasks, lists } = useTasks.getState();
-    const blob = new Blob([JSON.stringify({ version: 2, habits, entries, tasks, lists }, null, 2)], { type: 'application/json' });
+    const { templates, history } = useWorkout.getState();
+    const text = JSON.stringify({ version: 3, habits, entries, tasks, lists, workout: { templates, history } }, null, 2);
+    const name = `habitudes-${new Date().toISOString().slice(0, 10)}.json`;
+    if (isNative) {
+      // L'app Android ne sait pas « télécharger » : le fichier va dans Documents/Multi
+      try {
+        const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+        await Filesystem.writeFile({ path: `Multi/${name}`, data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
+        alert(`Sauvegarde enregistrée dans Documents/Multi/${name}`);
+      } catch {
+        alert('Impossible d’enregistrer la sauvegarde.');
+      }
+      return;
+    }
+    const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `habitudes-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = name;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -331,6 +347,10 @@ function DataSection() {
         importData(data);
         // Sauvegardes récentes : tâches et listes aussi
         if (Array.isArray(data.tasks) && Array.isArray(data.lists)) useTasks.getState().importTasks(data);
+        // Depuis la version 3 : séances et modèles Muscu
+        if (Array.isArray(data.workout?.history) && Array.isArray(data.workout?.templates)) {
+          useWorkout.setState({ history: data.workout.history, templates: data.workout.templates });
+        }
       }
     } catch {
       alert('Fichier de sauvegarde invalide.');

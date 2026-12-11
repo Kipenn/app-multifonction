@@ -8,6 +8,7 @@
  */
 import { currentSubscription, deviceId, post, pushSupported } from '../push';
 import { useWorkout } from './store';
+import { isNative } from '../native/platform';
 import { restsAfter } from './ops';
 import { clock, setLabel } from './format';
 import type { Session, WExercise } from './types';
@@ -29,7 +30,7 @@ function nextSet(active: Session | null, exerciseId: string, setId: string): str
   return next ? `Exercice suivant : ${next.name}` : 'Dernière série faite, bravo';
 }
 
-function timersFor(s: ReturnType<typeof useWorkout.getState>): Timer[] {
+export function timersFor(s: ReturnType<typeof useWorkout.getState>): Timer[] {
   const out: Timer[] = [];
   if (s.work) {
     const e = s.active?.exercises.find((x) => x.id === s.work!.exerciseId);
@@ -50,7 +51,7 @@ function timersFor(s: ReturnType<typeof useWorkout.getState>): Timer[] {
 }
 
 export function startRestPush(): void {
-  if (!pushSupported()) return;
+  if (isNative || !pushSupported()) return;
   let last = '[]';
   let timer: ReturnType<typeof setTimeout> | undefined;
 

@@ -5,6 +5,7 @@ import { useTasks } from './tasks/store';
 import { repeatLabel, subProgress } from './tasks/logic';
 import { todayKey } from './dates';
 import type { Task, TaskList } from './tasks/types';
+import { isNative } from './native/platform';
 
 /** Adresse du service d'envoi (Cloudflare Worker, dossier push-worker/) */
 export const PUSH_URL = 'https://multi-push.kipenn.workers.dev';
@@ -15,6 +16,7 @@ const DEVICE_KEY = 'multi-device-id';
 export type PushState = 'unsupported' | 'denied' | 'off' | 'on';
 
 export function pushSupported(): boolean {
+  if (isNative) return true;
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
@@ -39,6 +41,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function pushState(): Promise<PushState> {
+  if (isNative) return (await import('./native/notify')).nativeState();
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   return (await currentSubscription()) ? 'on' : 'off';
@@ -96,6 +99,7 @@ const currentReminders = () => {
 };
 
 export async function enablePush(): Promise<void> {
+  if (isNative) return (await import('./native/notify')).nativeEnable();
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Notifications refusées');
   const reg = await navigator.serviceWorker.ready;
@@ -117,6 +121,7 @@ export async function syncReminders(sub?: PushSubscription | null): Promise<void
 }
 
 export async function testPush(): Promise<void> {
+  if (isNative) return (await import('./native/notify')).nativeTest();
   // Ré-enregistre d'abord l'appareil : le service peut ne pas le connaître encore
   await syncReminders();
   await post('/test', { deviceId: deviceId() });
@@ -127,7 +132,7 @@ export async function testPush(): Promise<void> {
  * (si les notifications sont activées sur cet appareil).
  */
 export function startReminderSync(): void {
-  if (!pushSupported()) return;
+  if (isNative || !pushSupported()) return;
   let last = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const schedule = (force = false) => {
@@ -147,6 +152,7 @@ export function startReminderSync(): void {
 }
 
 export async function disablePush(): Promise<void> {
+  if (isNative) return (await import('./native/notify')).nativeDisable();
   const sub = await currentSubscription();
   await post('/unsync', { deviceId: deviceId() }).catch(() => undefined);
   await sub?.unsubscribe();

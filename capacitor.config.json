@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.kipenn.multi",
+  "appName": "Multi",
+  "webDir": "dist",
+  "backgroundColor": "#161513",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_multi",
+      "iconColor": "#d6a04a"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+name: Construire l'app Android
+
+# À chaque envoi sur main : construit l'APK signé et le publie dans les Releases GitHub.
+# Lien de téléchargement fixe : https://github.com/Kipenn/app-multifonction/releases/latest/download/multi.apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: '1.${{ github.run_number }}'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la clé de signature
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            # Sans clé : on vérifie seulement que l'app se construit, rien n'est publié
+            echo "::warning::Secrets ANDROID_KEYSTORE et ANDROID_KEYSTORE_PASSWORD manquants : APK non signé, non publié"
+            exit 0
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/multi-release.p12"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/multi-release.p12" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+      - name: Construire l'app web
+        run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npx cap sync android
+
+      - name: Construire l'APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          ls app/build/outputs/apk/release/
+          if [ -n "$ANDROID_KEYSTORE_FILE" ]; then cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/multi.apk"; fi
+
+      - name: Publier la version
+        if: env.ANDROID_KEYSTORE_FILE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-$VERSION_CODE" "$RUNNER_TEMP/multi.apk" \
+            --title "Multi Android $VERSION_NAME" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --latest
+          # Garde les 5 dernières versions
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^android-' | sort -t- -k2 -n -r | tail -n +6 | while read -r tag; do
+            gh release delete "$tag" --yes --cleanup-tag
+          done

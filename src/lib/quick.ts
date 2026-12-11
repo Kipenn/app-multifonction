@@ -64,7 +64,7 @@ async function takeQueue(): Promise<QuickItem[]> {
   return items;
 }
 
-function snapshotOf(habits: Habit[], entries: ReturnType<typeof useStore.getState>['entries']): Snapshot {
+export function snapshotOf(habits: Habit[], entries: ReturnType<typeof useStore.getState>['entries']): Snapshot {
   const date = todayKey();
   const out: Snapshot = { date, habits: {}, review: { pending: [], all: [] } };
   for (const h of habits) {
@@ -139,11 +139,14 @@ export function useQuickActions(): [string | null, () => void] {
     const onVisible = () => document.visibilityState === 'visible' && sync();
     document.addEventListener('visibilitychange', onVisible);
     const onMessage = (e: MessageEvent) => e.data?.type === 'quick-queue' && sync();
+    const onToast = (e: Event) => setToast(String((e as CustomEvent).detail));
+    window.addEventListener('multi-toast', onToast);
     navigator.serviceWorker?.addEventListener('message', onMessage);
 
     return () => {
       unsub();
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('multi-toast', onToast);
       navigator.serviceWorker?.removeEventListener('message', onMessage);
     };
   }, []);
